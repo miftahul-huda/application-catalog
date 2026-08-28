@@ -8,6 +8,7 @@ import AppFormModal from '../components/AppFormModal';
 import AppGroupFormModal from '../components/AppGroupFormModal';
 import DocumentFormModal from '../components/DocumentFormModal';
 import GroupDocumentationFormModal from '../components/GroupDocumentationFormModal';
+import GroupDocumentationDetailModal from '../components/GroupDocumentationDetailModal';
 
 const DOC_TYPE_COLORS = {
   'SRS': 'badge-primary',
@@ -59,6 +60,7 @@ export default function AppGroupDetailPage() {
   const [groupDocs, setGroupDocs] = useState([]);
   const [showGroupDocForm, setShowGroupDocForm] = useState(false);
   const [editGroupDoc, setEditGroupDoc] = useState(null);
+  const [viewGroupDoc, setViewGroupDoc] = useState(null);
   const { confirm, toast } = useUI();
 
   const load = useCallback(async () => {
@@ -388,6 +390,14 @@ export default function AppGroupDetailPage() {
                         </div>
                         <div style={{ display: 'flex', gap: '4px', flexShrink: 0 }}>
                           <button
+                            className="btn btn-ghost btn-sm"
+                            title="Lihat Detail"
+                            onClick={() => setViewGroupDoc(doc)}
+                            style={{ fontSize: '0.78rem', padding: '4px 10px' }}
+                          >
+                            Baca
+                          </button>
+                          <button
                             className="btn btn-ghost btn-icon btn-sm"
                             title="Edit"
                             onClick={() => { setEditGroupDoc(doc); setShowGroupDocForm(true); }}
@@ -553,6 +563,14 @@ export default function AppGroupDetailPage() {
           doc={editGroupDoc}
           onClose={() => { setShowGroupDocForm(false); setEditGroupDoc(null); }}
           onSuccess={() => { setShowGroupDocForm(false); setEditGroupDoc(null); load(); }}
+        />
+      )}
+
+      {viewGroupDoc && (
+        <GroupDocumentationDetailModal
+          doc={viewGroupDoc}
+          onClose={() => setViewGroupDoc(null)}
+          onEdit={(doc) => { setEditGroupDoc(doc); setShowGroupDocForm(true); }}
         />
       )}
 
