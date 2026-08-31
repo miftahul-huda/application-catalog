@@ -55,6 +55,12 @@ const THEMES = [
     preview: ['#0f0609', '#ff3a5e', '#1c0910'],
   },
   {
+    id: 'forest',
+    name: 'Forest',
+    description: 'Deep emerald dark',
+    preview: ['#05100c', '#34d399', '#0f2418'],
+  },
+  {
     id: 'rose',
     name: 'Rose',
     description: 'Soft white & red',

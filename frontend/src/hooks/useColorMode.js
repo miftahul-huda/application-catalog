@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const DARK_THEMES = new Set(['dark', 'crimson']);
+const DARK_THEMES = new Set(['dark', 'crimson', 'forest']);
 
 function resolveColorMode() {
   const theme = document.documentElement.getAttribute('data-theme') || 'dark';
