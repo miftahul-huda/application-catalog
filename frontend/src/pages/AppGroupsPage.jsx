@@ -124,6 +124,17 @@ function GroupCard({ g, onDuplicate, onEdit, onDelete }) {
           </h3>
         </Link>
 
+        {/* Description */}
+        {g.description && (
+          <p style={{
+            fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.5,
+            marginBottom: 'var(--space-3)',
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+          }}>
+            {g.description}
+          </p>
+        )}
+
         {/* Meta info */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
           {g.project && (

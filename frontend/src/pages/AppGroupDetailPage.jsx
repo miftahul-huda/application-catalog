@@ -163,6 +163,11 @@ export default function AppGroupDetailPage() {
             {group.ownerName && (
               <p className="page-subtitle">Product Owner: {group.ownerName} {group.ownerEmail && `<${group.ownerEmail}>`}</p>
             )}
+            {group.description && (
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: 'var(--space-2)', maxWidth: '640px' }}>
+                {group.description}
+              </p>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button className="btn btn-secondary" onClick={() => setShowGroupForm(true)}>Edit Group</button>
