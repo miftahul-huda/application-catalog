@@ -12,11 +12,12 @@ export default function AppFormModal({ app, groupId, categories, functions, onCl
   const fileInputRef = useRef(null);
   const [uploadingIcon, setUploadingIcon] = useState(false);
   const [form, setForm] = useState({
-    name: '', 
+    name: '',
     groupId: groupId || '',
-    categoryId: '', 
+    categoryId: '',
     functionId: '',
     icon: '',
+    description: '',
   });
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function AppFormModal({ app, groupId, categories, functions, onCl
         categoryId: app.categoryId || '',
         functionId: app.functionId || '',
         icon: app.icon || '',
+        description: app.description || '',
       });
     }
   }, [app, groupId]);
@@ -141,6 +143,18 @@ export default function AppFormModal({ app, groupId, categories, functions, onCl
                 onChange={handleChange} 
                 required 
                 autoFocus
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Application Description</label>
+              <textarea
+                name="description"
+                className="form-textarea"
+                rows={3}
+                placeholder="Deskripsi mengenai aplikasi ini..."
+                value={form.description}
+                onChange={handleChange}
               />
             </div>
 

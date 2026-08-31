@@ -22,6 +22,7 @@ const DeploymentEnvironment = require('./DeploymentEnvironment');
 const KnowledgeBase = require('./KnowledgeBase');
 const ApplicationRelationship = require('./ApplicationRelationship');
 const GroupDocumentation = require('./GroupDocumentation');
+const DocumentationType = require('./DocumentationType');
 
 // Associations
 
@@ -125,7 +126,8 @@ const models = {
   DeploymentEnvironment,
   KnowledgeBase,
   ApplicationRelationship,
-  GroupDocumentation
+  GroupDocumentation,
+  DocumentationType
 };
 
 module.exports = models;

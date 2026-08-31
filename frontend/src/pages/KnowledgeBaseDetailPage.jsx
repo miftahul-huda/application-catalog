@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, Library, Tag, User, Eye, Edit, Trash2 } from 'luci
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import KnowledgeBaseFormModal from '../components/KnowledgeBaseFormModal';
+import MarkdownRenderer from '../components/MarkdownRenderer';
 
 export default function KnowledgeBaseDetailPage() {
   const { id } = useParams();
@@ -119,15 +120,7 @@ export default function KnowledgeBaseDetailPage() {
           </div>
         )}
 
-        <div
-          className="rich-content"
-          style={{
-            color: 'var(--text-primary)',
-            lineHeight: 1.7,
-            fontSize: '0.96rem'
-          }}
-          dangerouslySetInnerHTML={{ __html: item.content || '<p>Belum ada konten.</p>' }}
-        />
+        <MarkdownRenderer content={item.content} />
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>

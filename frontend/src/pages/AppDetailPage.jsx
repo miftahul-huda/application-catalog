@@ -19,8 +19,9 @@ import BugHistoryModal from '../components/BugHistoryModal';
 import ImagePreviewModal from '../components/ImagePreviewModal';
 import EnvVarsModal from '../components/EnvVarsModal';
 import DocFormModal from '../components/DocFormModal';
-import ReactQuill from 'react-quill-new';
-import 'react-quill-new/dist/quill.snow.css';
+import MarkdownEditor from '../components/MarkdownEditor';
+import MarkdownRenderer from '../components/MarkdownRenderer';
+import { stripMarkdown } from '../utils/markdown';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -48,21 +49,6 @@ const BUG_STATUS_COLORS = {
   'Resolved': 'badge-success',
   'Closed': 'badge-neutral',
 };
-
-const stripHtml = (html) => {
-  if (!html) return '';
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
 
 export default function AppDetailPage() {
   const { id } = useParams();
@@ -200,12 +186,17 @@ export default function AppDetailPage() {
 
   const handleSaveDevDetails = async () => {
     try {
-      await api.put(`/apps/${id}`, devDetailsForm);
+      const payload = {
+        ...devDetailsForm,
+        startDate: devDetailsForm.startDate || null,
+        endDate: devDetailsForm.endDate || null,
+      };
+      await api.put(`/apps/${id}`, payload);
       toast('Detail pengembangan diperbarui', 'success');
       setIsEditingDevDetails(false);
-      setApp(prev => ({ ...prev, ...devDetailsForm }));
-    } catch {
-      toast('Gagal menyimpan perubahan', 'error');
+      setApp(prev => ({ ...prev, ...payload }));
+    } catch (err) {
+      toast(err.response?.data?.message || 'Gagal menyimpan perubahan', 'error');
     }
   };
 
@@ -501,6 +492,19 @@ export default function AppDetailPage() {
                       <span style={{ fontSize: '1rem', fontWeight: 500, fontFamily: mono ? 'var(--font-mono)' : 'inherit' }}>{value || '—'}</span>
                     </div>
                   ))}
+                  <div style={{ paddingTop: '4px' }}>
+                    <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 600, marginBottom: '4px' }}>Deskripsi</div>
+                    <p style={{ fontSize: '1rem', lineHeight: 1.6 }}>
+                      {app.description
+                        ? app.description.split('\n').map((line, i, arr) => (
+                            <span key={i}>
+                              {line}
+                              {i < arr.length - 1 && <br />}
+                            </span>
+                          ))
+                        : 'Tidak ada deskripsi.'}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -697,28 +701,15 @@ export default function AppDetailPage() {
                     </div>
                     <div style={{ padding: '24px', flex: 1, background: 'var(--bg-card)', minHeight: '500px' }}>
                       {isEditingDoc ? (
-                        <ReactQuill
-                          theme="snow"
+                        <MarkdownEditor
                           value={docContent}
                           onChange={setDocContent}
-                          style={{ height: '420px', marginBottom: '50px' }}
-                          modules={{
-                            toolbar: [
-                              [{ 'header': [1, 2, 3, false] }],
-                              ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-                              [{ 'list': 'ordered' }, { 'list': 'bullet' }, { 'indent': '-1' }, { 'indent': '+1' }],
-                              ['link', 'image', 'code-block'],
-                              ['clean']
-                            ],
-                          }}
+                          height={420}
                         />
                       ) : (
-                        <div
-                          ref={docRef}
-                          className="doc-viewer ql-editor"
-                          style={{ minHeight: '400px', padding: 0 }}
-                          dangerouslySetInnerHTML={{ __html: docContent || '<div style="color:var(--text-muted); text-align:center; padding-top:100px;">Dokumentasi kosong. Klik Mode Edit untuk mulai menulis.</div>' }}
-                        />
+                        <div ref={docRef} className="doc-viewer" style={{ minHeight: '400px', padding: 0 }}>
+                          <MarkdownRenderer content={docContent} emptyText="Dokumentasi kosong. Klik Mode Edit untuk mulai menulis." />
+                        </div>
                       )}
                     </div>
                   </>
@@ -1023,9 +1014,9 @@ export default function AppDetailPage() {
                                 textOverflow: 'ellipsis',
                                 lineHeight: 1.3
                               }}
-                              title={stripHtml(bugItem.description)}
+                              title={stripMarkdown(bugItem.description)}
                             >
-                              {stripHtml(bugItem.description) || '—'}
+                              {stripMarkdown(bugItem.description) || '—'}
                             </div>
 
                             {/* Right: Meta & Actions */}
@@ -1096,20 +1087,18 @@ export default function AppDetailPage() {
                                   Deskripsi Error Lengkap
                                 </div>
                                 <div
-                                  className="ql-editor"
                                   style={{
                                     fontSize: '0.9rem',
-                                    color: 'var(--text-primary)',
                                     padding: '12px 16px',
                                     background: 'var(--bg-hover)',
                                     borderRadius: '8px',
                                     border: '1px solid var(--border-subtle)',
-                                    lineHeight: 1.6,
                                     maxHeight: '350px',
                                     overflowY: 'auto'
                                   }}
-                                  dangerouslySetInnerHTML={{ __html: bugItem.description }}
-                                />
+                                >
+                                  <MarkdownRenderer content={bugItem.description} />
+                                </div>
                               </div>
 
                               {/* Screenshots Gallery */}
@@ -1177,7 +1166,7 @@ export default function AppDetailPage() {
                               )}
 
                               {/* Causes & Troubleshooting */}
-                              {bugItem.causesAndTroubleshoot && bugItem.causesAndTroubleshoot !== '<p><br></p>' && (
+                              {bugItem.causesAndTroubleshoot && bugItem.causesAndTroubleshoot.trim() && (
                                 <div style={{
                                   padding: '12px 16px',
                                   background: 'rgba(34, 197, 94, 0.05)',
@@ -1196,15 +1185,9 @@ export default function AppDetailPage() {
                                     <Wrench size={13} />
                                     Error Causes & Troubleshooting / Solusi
                                   </div>
-                                  <div
-                                    className="ql-editor"
-                                    style={{
-                                      fontSize: '0.875rem',
-                                      color: 'var(--text-primary)',
-                                      padding: 0,
-                                      lineHeight: 1.6
-                                    }}
-                                    dangerouslySetInnerHTML={{ __html: bugItem.causesAndTroubleshoot }}
+                                  <MarkdownRenderer
+                                    content={bugItem.causesAndTroubleshoot}
+                                    style={{ fontSize: '0.875rem' }}
                                   />
                                 </div>
                               )}
@@ -1296,11 +1279,11 @@ export default function AppDetailPage() {
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
                         <div>
                           <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Instructions</label>
-                          <div className="ql-editor" style={{ fontSize: '1rem', padding: 0 }} dangerouslySetInnerHTML={{ __html: d.instructions }} />
+                          <MarkdownRenderer content={d.instructions} />
                         </div>
                         <div>
                           <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Testing Procedure</label>
-                          <div className="ql-editor" style={{ fontSize: '1rem', padding: 0 }} dangerouslySetInnerHTML={{ __html: d.testingInstructions }} />
+                          <MarkdownRenderer content={d.testingInstructions} />
                         </div>
                       </div>
 

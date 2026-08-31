@@ -3,26 +3,13 @@ import { Search, Bug, Plus, Edit, Trash2, Calendar, User, Eye, Folder } from 'lu
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import BugHistoryModal from '../components/BugHistoryModal';
+import { stripMarkdown } from '../utils/markdown';
 
 const STATUS_BADGES = {
   'Open': 'badge-warning',
   'Investigating': 'badge-info',
   'Resolved': 'badge-success',
   'Closed': 'badge-neutral',
-};
-
-const stripHtml = (html) => {
-  if (!html) return '';
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
 };
 
 export default function ErrorReportsPage() {
@@ -241,9 +228,9 @@ export default function ErrorReportsPage() {
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap'
                       }}
-                      title={stripHtml(b.description)}
+                      title={stripMarkdown(b.description)}
                     >
-                      {stripHtml(b.description) || '—'}
+                      {stripMarkdown(b.description) || '—'}
                     </div>
                   </td>
                   <td>

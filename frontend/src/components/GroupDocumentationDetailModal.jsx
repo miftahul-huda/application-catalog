@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { X, Clock, Edit2, BookOpen } from 'lucide-react';
+import MarkdownRenderer from './MarkdownRenderer';
 
 const DOC_TYPE_COLORS = {
   'SRS': 'badge-primary',
@@ -14,22 +15,6 @@ const DOC_TYPE_COLORS = {
   'User Manual/FAQ': 'badge-success',
   'Other': 'badge-neutral',
 };
-
-/**
- * Quill menyimpan konten sebagai HTML. Saat di-render di luar editor Quill,
- * beberapa browser mengabaikan <br> di dalam <p>. Fungsi ini memastikan:
- * - <br> di dalam <p> diganti dengan pemisah blok agar tetap tampil
- * - Tag <p> dengan data-empty tidak dimunculkan sebagai baris kosong palsu
- */
-function preprocessContent(html) {
-  if (!html) return '';
-  // Ganti <br> di dalam tag inline agar dipertahankan
-  return html
-    // Quill kadang menggunakan <p><br></p> untuk baris kosong — jaga agar tetap ada
-    .replace(/<p>\s*<br\s*\/?>/gi, '<p><br></p>')
-    // Pastikan self-closing <br/> juga terbaca
-    .replace(/<br\s*\/>/gi, '<br>');
-}
 
 export default function GroupDocumentationDetailModal({ doc, onClose, onEdit }) {
   if (!doc) return null;
@@ -124,32 +109,7 @@ export default function GroupDocumentationDetailModal({ doc, onClose, onEdit }) 
           style={{ flex: 1, overflowY: 'auto', padding: '32px 40px' }}
         >
           {doc.content ? (
-            <div
-              className="ql-snow"
-              style={{ border: 'none', padding: 0 }}
-            >
-              <style>{`
-                .group-doc-reader.ql-editor p { margin: 0 0 0.6em 0; }
-                .group-doc-reader.ql-editor br { display: block; content: ''; margin: 0; }
-                .group-doc-reader.ql-editor h1,
-                .group-doc-reader.ql-editor h2 { margin: 1.2em 0 0.5em; }
-                .group-doc-reader.ql-editor ul,
-                .group-doc-reader.ql-editor ol { padding-left: 1.5em; margin: 0.5em 0; }
-                .group-doc-reader.ql-editor img { max-width: 100%; height: auto; border-radius: 6px; }
-              `}</style>
-              <div
-                className="ql-editor group-doc-reader"
-                style={{
-                  padding: 0,
-                  fontSize: '0.975rem',
-                  lineHeight: 1.8,
-                  color: 'var(--text-primary)',
-                  minHeight: 'unset',
-                  whiteSpace: 'normal',
-                }}
-                dangerouslySetInnerHTML={{ __html: preprocessContent(doc.content) }}
-              />
-            </div>
+            <MarkdownRenderer content={doc.content} style={{ fontSize: '0.975rem' }} />
           ) : (
             <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--text-muted)' }}>
               <BookOpen size={36} style={{ marginBottom: '0.75rem', opacity: 0.4 }} />

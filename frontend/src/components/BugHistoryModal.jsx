@@ -4,8 +4,7 @@ import { X, Bug, UploadCloud, Image, Trash2, CheckCircle2, User, Wrench, FileTex
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import { useAuth } from '../contexts/AuthContext';
-import ReactQuill from 'react-quill-new';
-import 'react-quill-new/dist/quill.snow.css';
+import MarkdownEditor from './MarkdownEditor';
 
 export default function BugHistoryModal({ applicationId, bug, onClose, onSuccess }) {
   const { toast } = useUI();
@@ -119,7 +118,7 @@ export default function BugHistoryModal({ applicationId, bug, onClose, onSuccess
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.description.trim() || form.description === '<p><br></p>') {
+    if (!form.description.trim()) {
       toast('Deskripsi Error / Bug wajib diisi', 'error');
       return;
     }
@@ -217,23 +216,12 @@ export default function BugHistoryModal({ applicationId, bug, onClose, onSuccess
                 <FileText size={14} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} />
                 Bug / Error Description
               </label>
-              <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                <ReactQuill
-                  theme="snow"
-                  value={form.description}
-                  onChange={handleDescChange}
-                  style={{ height: '140px' }}
-                  placeholder="Deskripsikan error, kronologi kejadian, request endpoint / url yang gagal, atau response error..."
-                  modules={{
-                    toolbar: [
-                      ['bold', 'italic', 'underline', 'code-block'],
-                      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-                      ['clean']
-                    ]
-                  }}
-                />
-              </div>
-              <div style={{ height: '40px' }} /> {/* Spacing for Quill toolbar overflow */}
+              <MarkdownEditor
+                value={form.description}
+                onChange={handleDescChange}
+                height={180}
+                placeholder="Deskripsikan error, kronologi kejadian, request endpoint / url yang gagal, atau response error..."
+              />
             </div>
 
             {/* Screenshots (Multiple Upload) */}
@@ -372,23 +360,12 @@ export default function BugHistoryModal({ applicationId, bug, onClose, onSuccess
                   <Wrench size={14} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} />
                   Error Causes & Troubleshoot / Solusi
                 </label>
-                <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                  <ReactQuill
-                    theme="snow"
-                    value={form.causesAndTroubleshoot}
-                    onChange={handleTroubleshootChange}
-                    style={{ height: '140px' }}
-                    placeholder="Catat penyebab error (root cause), langkah troubleshooting yang dilakukan, atau instruksi perbaikan..."
-                    modules={{
-                      toolbar: [
-                        ['bold', 'italic', 'underline', 'code-block'],
-                        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-                        ['clean']
-                      ]
-                    }}
-                  />
-                </div>
-                <div style={{ height: '40px' }} /> {/* Spacing for Quill toolbar overflow */}
+                <MarkdownEditor
+                  value={form.causesAndTroubleshoot}
+                  onChange={handleTroubleshootChange}
+                  height={180}
+                  placeholder="Catat penyebab error (root cause), langkah troubleshooting yang dilakukan, atau instruksi perbaikan..."
+                />
               </div>
             )}
           </div>

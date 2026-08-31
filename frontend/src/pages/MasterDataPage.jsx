@@ -9,6 +9,7 @@ import {
   BadgeCheck as CheckBadgeIcon,
   Server as ServerIcon,
   Globe as GlobeIcon,
+  BookOpen as BookOpenIcon,
   Plus as PlusIcon,
   Pencil as PencilIcon,
   Trash as TrashIcon
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'statuses', label: 'Backlog Statuses', icon: CheckBadgeIcon, endpoint: '/master/statuses' },
   { id: 'platforms', label: 'Deployment Platforms', icon: ServerIcon, endpoint: '/master/platforms' },
   { id: 'environments', label: 'Environments', icon: GlobeIcon, endpoint: '/master/environments' },
+  { id: 'docTypes', label: 'Documentation Types', icon: BookOpenIcon, endpoint: '/master/doc-types' },
 ];
 
 export default function MasterDataPage() {

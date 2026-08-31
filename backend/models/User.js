@@ -29,6 +29,14 @@ const User = sequelize.define('User', {
   theme: {
     type: DataTypes.STRING,
     defaultValue: 'dark'
+  },
+  createdAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  updatedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
   }
 });
 

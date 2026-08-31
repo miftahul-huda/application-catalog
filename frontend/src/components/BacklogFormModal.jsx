@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Search, UserPlus } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
-import ReactQuill from 'react-quill-new';
-import 'react-quill-new/dist/quill.snow.css';
+import MarkdownEditor from './MarkdownEditor';
 
 function AssigneeCombo({ allUsers, assigneeIds, onChange }) {
   const [query, setQuery] = useState('');
@@ -219,7 +218,7 @@ export default function BacklogFormModal({ applicationId, statuses, backlog, onC
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.content.trim() || form.content === '<p><br></p>') {
+    if (!form.content.trim()) {
       toast('Isi backlog wajib diisi', 'error');
       return;
     }
@@ -251,25 +250,12 @@ export default function BacklogFormModal({ applicationId, statuses, backlog, onC
             {/* Content Editor */}
             <div className="form-group">
               <label className="form-label form-required">Isi Backlog</label>
-              <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                <ReactQuill
-                  theme="snow"
-                  value={form.content}
-                  onChange={handleEditorChange}
-                  style={{ height: '220px' }}
-                  placeholder="Deskripsikan request perubahan atau penambahan fitur..."
-                  modules={{
-                    toolbar: [
-                      [{ 'header': [1, 2, false] }],
-                      ['bold', 'italic', 'underline', 'strike'],
-                      [{'list': 'ordered'}, {'list': 'bullet'}],
-                      ['link', 'image'],
-                      ['clean']
-                    ],
-                  }}
-                />
-              </div>
-              <div style={{ height: '40px' }} />
+              <MarkdownEditor
+                value={form.content}
+                onChange={handleEditorChange}
+                height={280}
+                placeholder="Deskripsikan request perubahan atau penambahan fitur (mendukung Markdown)..."
+              />
             </div>
 
             {/* Status & Hours */}

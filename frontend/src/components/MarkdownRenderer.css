@@ -1,0 +1,57 @@
+.markdown-body-empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.app-markdown-body {
+  --color-fg-default: var(--text-primary);
+  --color-fg-muted: var(--text-muted);
+  --color-canvas-default: transparent;
+  --color-canvas-subtle: var(--bg-hover);
+  --color-border-default: var(--border-subtle);
+  --color-border-muted: var(--border-subtle);
+  --color-neutral-muted: var(--bg-hover);
+  --color-accent-fg: var(--accent-primary);
+  color: var(--text-primary);
+  background-color: transparent;
+  font-size: 0.96rem;
+  line-height: 1.75;
+}
+
+.app-markdown-body > *:first-child { margin-top: 0; }
+.app-markdown-body > *:last-child { margin-bottom: 0; }
+
+.app-markdown-body p { margin: 0 0 1em; }
+
+.app-markdown-body h1, .app-markdown-body h2, .app-markdown-body h3,
+.app-markdown-body h4, .app-markdown-body h5, .app-markdown-body h6 {
+  margin: 1.4em 0 0.6em;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.app-markdown-body h1 { font-size: 1.6em; }
+.app-markdown-body h2 { font-size: 1.35em; }
+.app-markdown-body h3 { font-size: 1.15em; }
+.app-markdown-body h4, .app-markdown-body h5, .app-markdown-body h6 { font-size: 1em; }
+
+.app-markdown-body ul, .app-markdown-body ol {
+  margin: 0 0 1em;
+  padding-left: 1.5em;
+}
+.app-markdown-body li { margin-bottom: 0.35em; }
+.app-markdown-body li > ul, .app-markdown-body li > ol { margin: 0.35em 0 0; }
+
+.app-markdown-body img { max-width: 100%; border-radius: 6px; margin: 0 0 1em; }
+.app-markdown-body pre { background: var(--bg-hover) !important; border: 1px solid var(--border-subtle); border-radius: 8px; padding: 12px 14px; margin: 0 0 1em; overflow-x: auto; }
+.app-markdown-body code { font-family: var(--font-mono); }
+.app-markdown-body :not(pre) > code { background: var(--bg-hover); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; }
+.app-markdown-body table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0 0 1em; }
+.app-markdown-body th, .app-markdown-body td { border: 1px solid var(--border-subtle); padding: 6px 10px; }
+.app-markdown-body blockquote { border-left: 3px solid var(--accent-primary); color: var(--text-muted); margin: 0 0 1em; padding: 0.25em 1em; }
+.app-markdown-body hr { margin: 1.5em 0; border: none; border-top: 1px solid var(--border-subtle); }
+.app-markdown-body a { color: var(--accent-primary); }
+
+.mermaid-block { display: flex; justify-content: center; padding: 12px; background: var(--bg-hover); border: 1px solid var(--border-subtle); border-radius: 8px; margin: 1em 0; overflow-x: auto; }
+.mermaid-error { color: var(--accent-danger); font-size: 0.85rem; padding: 8px 12px; border: 1px dashed var(--accent-danger); border-radius: 6px; margin: 1em 0; }

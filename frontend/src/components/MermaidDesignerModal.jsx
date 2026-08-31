@@ -2,9 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, GitFork, AlertTriangle } from 'lucide-react';
 import mermaid from 'mermaid';
-import html2canvas from 'html2canvas';
 
-mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
+mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', suppressErrorRendering: true });
 
 const TEMPLATES = {
   Flowchart: `flowchart TD
@@ -39,9 +38,7 @@ export default function MermaidDesignerModal({ onClose, onInsert }) {
   const [code, setCode] = useState(TEMPLATES.Flowchart);
   const [svg, setSvg] = useState('');
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
   const renderCounter = useRef(0);
-  const previewRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,16 +60,9 @@ export default function MermaidDesignerModal({ onClose, onInsert }) {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [code]);
 
-  const handleInsert = async () => {
-    if (!svg || error || !previewRef.current) return;
-    setSaving(true);
-    try {
-      const canvas = await html2canvas(previewRef.current, { backgroundColor: '#ffffff', scale: 2 });
-      onInsert(canvas.toDataURL('image/png'));
-    } catch {
-      setError('Gagal menyimpan diagram sebagai gambar');
-    }
-    setSaving(false);
+  const handleInsert = () => {
+    if (!svg || error) return;
+    onInsert(code);
   };
 
   return createPortal(
@@ -131,7 +121,7 @@ export default function MermaidDesignerModal({ onClose, onInsert }) {
                     <span style={{ fontSize: '0.8rem' }}>{error}</span>
                   </div>
                 ) : (
-                  <div ref={previewRef} style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: svg }} />
+                  <div style={{ width: '100%' }} dangerouslySetInnerHTML={{ __html: svg }} />
                 )}
               </div>
             </div>
@@ -140,8 +130,8 @@ export default function MermaidDesignerModal({ onClose, onInsert }) {
 
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onClose}>Batal</button>
-          <button type="button" className="btn btn-primary" onClick={handleInsert} disabled={!!error || !svg || saving}>
-            {saving ? <><div className="spinner" style={{ width: 14, height: 14 }} /> Menyimpan...</> : 'Simpan & Sisipkan ke Content'}
+          <button type="button" className="btn btn-primary" onClick={handleInsert} disabled={!!error || !svg}>
+            Sisipkan ke Content
           </button>
         </div>
       </div>

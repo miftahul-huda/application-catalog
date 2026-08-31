@@ -35,9 +35,9 @@ export default function DeveloperPickerModal({ onClose, onSelect, roles = [] }) 
     setLoading(false);
   };
 
-  const filteredUsers = users.filter(u => 
-    u.name.toLowerCase().includes(search.toLowerCase()) || 
-    u.email.toLowerCase().includes(search.toLowerCase())
+  const filteredUsers = users.filter(u =>
+    (u.name || '').toLowerCase().includes(search.toLowerCase()) ||
+    (u.email || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const handleManualSubmit = (e) => {

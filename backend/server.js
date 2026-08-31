@@ -57,7 +57,7 @@ app.use((err, req, res, next) => {
 });
 
 const seedMasterData = async () => {
-  const { ApplicationProject, ApplicationCategory, ApplicationFunction, DeveloperRole, BacklogStatus, DeploymentPlatform, DeploymentEnvironment } = require('./models');
+  const { ApplicationProject, ApplicationCategory, ApplicationFunction, DeveloperRole, BacklogStatus, DeploymentPlatform, DeploymentEnvironment, DocumentationType } = require('./models');
   const projectCount = await ApplicationProject.count();
   if (projectCount === 0) {
     await ApplicationProject.bulkCreate([
@@ -101,6 +101,15 @@ const seedMasterData = async () => {
   if (envCount === 0) {
     await DeploymentEnvironment.bulkCreate([
       { name: 'Development' }, { name: 'Staging' }, { name: 'Production' }
+    ]);
+  }
+  const docTypeCount = await DocumentationType.count();
+  if (docTypeCount === 0) {
+    await DocumentationType.bulkCreate([
+      { name: 'SRS' }, { name: 'Architecture & Topology' }, { name: 'ERD' },
+      { name: 'Setup & Onboarding' }, { name: 'Code Standard & Convention' }, { name: 'Testing' },
+      { name: 'CI/CD' }, { name: 'Runbook & Incident Management' }, { name: 'Disaster Recovery Plan' },
+      { name: 'User Manual/FAQ' }, { name: 'Other' }
     ]);
   }
 };

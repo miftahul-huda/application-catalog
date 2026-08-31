@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Plus } from 'lucide-react';
-import ReactQuill from 'react-quill-new';
-import 'react-quill-new/dist/quill.snow.css';
+import MarkdownEditor from './MarkdownEditor';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 
@@ -94,25 +93,12 @@ export default function KnowledgeBaseFormModal({ item, onClose, onSuccess }) {
 
             <div className="form-group">
               <label className="form-label">Content</label>
-              <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                <ReactQuill
-                  theme="snow"
-                  value={form.content}
-                  onChange={handleEditorChange}
-                  style={{ height: '220px' }}
-                  placeholder="Tulis isi knowledge base di sini..."
-                  modules={{
-                    toolbar: [
-                      [{ 'header': [1, 2, false] }],
-                      ['bold', 'italic', 'underline', 'strike'],
-                      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-                      ['link', 'image'],
-                      ['clean']
-                    ],
-                  }}
-                />
-              </div>
-              <div style={{ height: '40px' }} />
+              <MarkdownEditor
+                value={form.content}
+                onChange={handleEditorChange}
+                height={280}
+                placeholder="Tulis isi knowledge base di sini (mendukung Markdown)..."
+              />
             </div>
 
             <div className="form-group" style={{ marginTop: 'var(--space-2)' }}>

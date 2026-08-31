@@ -1,10 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Plus, Trash2, Upload, Download, Eye, EyeOff, Copy, Check } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
-import ReactQuill from 'react-quill-new';
-import 'react-quill-new/dist/quill.snow.css';
+import MarkdownEditor from './MarkdownEditor';
 
 
 
@@ -138,15 +137,6 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
     setLoading(false);
   };
 
-  const quillModules = {
-    toolbar: [
-      ['bold', 'italic', 'underline'],
-      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-      ['link', 'code-block'],
-      ['clean']
-    ],
-  };
-
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal modal-lg" onClick={e => e.stopPropagation()} style={{ width: 820, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
@@ -187,16 +177,12 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
 
               <div className="form-group" style={{ gridColumn: '1/-1', marginBottom: 0 }}>
                 <label className="form-label">Cara Deployment</label>
-                <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                  <ReactQuill theme="snow" value={form.instructions} onChange={(val) => handleEditorChange('instructions', val)} style={{ height: '120px' }} modules={quillModules} />
-                </div>
+                <MarkdownEditor value={form.instructions} onChange={(val) => handleEditorChange('instructions', val)} height={160} />
               </div>
 
               <div className="form-group" style={{ gridColumn: '1/-1', marginBottom: 0 }}>
                 <label className="form-label">Cara Testing Deployment</label>
-                <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                  <ReactQuill theme="snow" value={form.testingInstructions} onChange={(val) => handleEditorChange('testingInstructions', val)} style={{ height: '100px' }} modules={quillModules} />
-                </div>
+                <MarkdownEditor value={form.testingInstructions} onChange={(val) => handleEditorChange('testingInstructions', val)} height={140} />
               </div>
 
               {/* Environment Variables Section */}

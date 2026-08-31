@@ -1,50 +1,40 @@
-import { useState, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, GitFork } from 'lucide-react';
-import ReactQuill from 'react-quill-new';
-import 'react-quill-new/dist/quill.snow.css';
+import MarkdownEditor from './MarkdownEditor';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import MermaidDesignerModal from './MermaidDesignerModal';
-
-const DOC_TYPES = [
-  'SRS',
-  'Architecture & Topology',
-  'ERD',
-  'Setup & Onboarding',
-  'Code Standard & Convention',
-  'Testing',
-  'CI/CD',
-  'Runbook & Incident Management',
-  'Disaster Recovery Plan',
-  'User Manual/FAQ',
-  'Other',
-];
 
 export default function GroupDocumentationFormModal({ groupId, doc, onClose, onSuccess }) {
   const { toast } = useUI();
   const [loading, setLoading] = useState(false);
   const [showDiagramDesigner, setShowDiagramDesigner] = useState(false);
-  const quillRef = useRef(null);
+  const [docTypes, setDocTypes] = useState([]);
 
   const [form, setForm] = useState({
-    type: doc?.type || DOC_TYPES[0],
+    type: doc?.type || '',
     title: doc?.title || '',
     shortDescription: doc?.shortDescription || '',
     content: doc?.content || '',
   });
 
+  useEffect(() => {
+    api.get('/master/doc-types')
+      .then(res => {
+        const types = res.data || [];
+        setDocTypes(types);
+        setForm(f => (f.type ? f : { ...f, type: types[0]?.name || '' }));
+      })
+      .catch(() => {});
+  }, []);
+
   const handleChange = (e) => setForm(f => ({ ...f, [e.target.name]: e.target.value }));
   const handleEditorChange = (content) => setForm(f => ({ ...f, content }));
 
-  const handleInsertDiagram = (pngDataUrl) => {
-    const editor = quillRef.current?.getEditor();
-    if (editor) {
-      const range = quillRef.current.getEditorSelection() || { index: editor.getLength(), length: 0 };
-      editor.insertEmbed(range.index, 'image', pngDataUrl, 'user');
-      editor.setSelection(range.index + 1, 0, 'user');
-      setForm(f => ({ ...f, content: editor.root.innerHTML }));
-    }
+  const handleInsertDiagram = (mermaidCode) => {
+    const fence = `\n\n\`\`\`mermaid\n${mermaidCode}\n\`\`\`\n\n`;
+    setForm(f => ({ ...f, content: (f.content || '') + fence }));
     setShowDiagramDesigner(false);
   };
 
@@ -82,7 +72,10 @@ export default function GroupDocumentationFormModal({ groupId, doc, onClose, onS
             <div className="form-group">
               <label className="form-label form-required">Jenis Documentation</label>
               <select name="type" className="form-select" value={form.type} onChange={handleChange}>
-                {DOC_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {docTypes.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
+                {form.type && !docTypes.some(t => t.name === form.type) && (
+                  <option value={form.type}>{form.type} (tidak terdaftar)</option>
+                )}
               </select>
             </div>
 
@@ -123,26 +116,12 @@ export default function GroupDocumentationFormModal({ groupId, doc, onClose, onS
                   <GitFork size={13} /> Add Diagram
                 </button>
               </div>
-              <div style={{ background: 'var(--bg-card)', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
-                <ReactQuill
-                  ref={quillRef}
-                  theme="snow"
-                  value={form.content}
-                  onChange={handleEditorChange}
-                  style={{ height: '260px' }}
-                  placeholder="Tulis isi dokumentasi di sini..."
-                  modules={{
-                    toolbar: [
-                      [{ 'header': [1, 2, false] }],
-                      ['bold', 'italic', 'underline', 'strike'],
-                      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-                      ['link', 'image'],
-                      ['clean']
-                    ],
-                  }}
-                />
-              </div>
-              <div style={{ height: '40px' }} />
+              <MarkdownEditor
+                value={form.content}
+                onChange={handleEditorChange}
+                height={320}
+                placeholder="Tulis isi dokumentasi di sini (mendukung Markdown)..."
+              />
             </div>
           </div>
           <div className="modal-footer">

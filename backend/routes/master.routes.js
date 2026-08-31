@@ -8,7 +8,8 @@ const {
   DeveloperRole,
   BacklogStatus,
   DeploymentPlatform,
-  DeploymentEnvironment
+  DeploymentEnvironment,
+  DocumentationType
 } = require('../models');
 
 // Generic CRUD factory
@@ -87,5 +88,12 @@ router.get('/environments', protect, approvedOnly, environment.list);
 router.post('/environments', protect, adminOnly, environment.create);
 router.put('/environments/:id', protect, adminOnly, environment.update);
 router.delete('/environments/:id', protect, adminOnly, environment.remove);
+
+// Documentation Types
+const docType = crudFor(DocumentationType);
+router.get('/doc-types', protect, approvedOnly, docType.list);
+router.post('/doc-types', protect, adminOnly, docType.create);
+router.put('/doc-types/:id', protect, adminOnly, docType.update);
+router.delete('/doc-types/:id', protect, adminOnly, docType.remove);
 
 module.exports = router;

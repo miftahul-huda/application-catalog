@@ -14,26 +14,14 @@ import { Clock, Folder, User, Calendar, ChevronDown, ChevronUp, Edit, Trash2, Hi
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import BacklogFormModal from './BacklogFormModal';
+import MarkdownRenderer from './MarkdownRenderer';
+import { stripMarkdown } from '../utils/markdown';
 
 const STATUS_COLORS = {
   'Requested':  'badge-warning',
   'In Progress':'badge-info',
   'Canceled':   'badge-danger',
   'Done':       'badge-success',
-};
-
-const stripHtml = (html) => {
-  if (!html) return '';
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
 };
 
 function Avatar({ user, size = 22 }) {
@@ -308,7 +296,7 @@ export default function BacklogList({
                 {/* Clickable expand row */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px 10px', cursor: 'pointer', userSelect: 'none' }} onClick={() => toggleBacklog(b.id)}>
                   <div style={{ flex: 1, fontSize: '0.86rem', color: 'var(--text-secondary)', fontWeight: 400 }}>
-                    {(() => { const t = stripHtml(b.content); return t.length > 100 ? t.slice(0, 100) + '…' : (t || '—'); })()}
+                    {(() => { const t = stripMarkdown(b.content); return t.length > 100 ? t.slice(0, 100) + '…' : (t || '—'); })()}
                   </div>
                   <div style={{ color: 'var(--accent-primary)', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                     {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -318,9 +306,9 @@ export default function BacklogList({
                 {/* Expanded body */}
                 {isExpanded && (
                   <div onClick={e => e.stopPropagation()}>
-                    <div className="ql-editor" style={{ padding: '14px 18px', fontSize: '0.9rem', color: 'var(--text-primary)', background: 'var(--bg-hover)', borderTop: '1px solid var(--border-subtle)', maxHeight: 380, overflowY: 'auto', lineHeight: 1.65 }}
-                      dangerouslySetInnerHTML={{ __html: b.content }}
-                    />
+                    <div style={{ padding: '14px 18px', fontSize: '0.9rem', background: 'var(--bg-hover)', borderTop: '1px solid var(--border-subtle)', maxHeight: 380, overflowY: 'auto' }}>
+                      <MarkdownRenderer content={b.content} />
+                    </div>
                     {b.assignees && b.assignees.length > 0 && (
                       <div style={{ padding: '10px 18px', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-card)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 4 }}>
