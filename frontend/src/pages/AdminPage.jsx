@@ -10,9 +10,73 @@ import {
   Edit,
   X,
   Check,
-  Folder
+  Folder,
+  Plus
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+
+function AddUserModal({ onClose, onSave }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await onSave({ name: name.trim(), email: email.trim() });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return createPortal(
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '440px' }}>
+        <div className="modal-header">
+          <span className="modal-title">Tambah User Manual</span>
+          <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose}><X size={18} /></button>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div className="form-group">
+              <label className="form-label form-required">Nama</label>
+              <input
+                type="text"
+                className="form-input"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                placeholder="Nama lengkap"
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label form-required">Email</label>
+              <input
+                type="email"
+                className="form-input"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="nama@email.com"
+                required
+              />
+            </div>
+            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: 0 }}>
+              User akan dibuat dengan Role <strong>User</strong> dan tema default <strong>Dark</strong>.
+            </p>
+          </div>
+          <div className="modal-footer">
+            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={saving}>Batal</button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? 'Menyimpan...' : 'Tambah User'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>,
+    document.getElementById('modal-root') || document.body
+  );
+}
 
 function UserEditModal({ userToEdit, apps, onClose, onSave }) {
   const [role, setRole] = useState(userToEdit.role || 'User');
@@ -165,6 +229,7 @@ export default function AdminPage() {
   const { user: currentUser } = useAuth();
   const { toast, confirm } = useUI();
   const [editingUser, setEditingUser] = useState(null);
+  const [showAddUser, setShowAddUser] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -226,6 +291,17 @@ export default function AdminPage() {
     }
   };
 
+  const handleAddUser = async (payload) => {
+    try {
+      await api.post('/users', payload);
+      toast('User berhasil ditambahkan', 'success');
+      setShowAddUser(false);
+      fetchUsers();
+    } catch (err) {
+      toast(err.response?.data?.message || 'Gagal menambahkan user', 'error');
+    }
+  };
+
   if (loading) return <div className="loading-overlay"><div className="spinner" /></div>;
 
   return (
@@ -244,6 +320,9 @@ export default function AdminPage() {
             <p className="page-subtitle">Manage user roles, approvals, and application access settings.</p>
           </div>
         </div>
+        <button className="btn btn-primary" onClick={() => setShowAddUser(true)}>
+          <Plus size={16} /> Tambah User
+        </button>
       </div>
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))' }}>
@@ -332,6 +411,13 @@ export default function AdminPage() {
           apps={apps}
           onClose={() => setEditingUser(null)}
           onSave={handleSaveUserAccess}
+        />
+      )}
+
+      {showAddUser && (
+        <AddUserModal
+          onClose={() => setShowAddUser(false)}
+          onSave={handleAddUser}
         />
       )}
     </div>
