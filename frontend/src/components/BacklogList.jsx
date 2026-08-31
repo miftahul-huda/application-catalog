@@ -241,10 +241,11 @@ export default function BacklogList({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-          {backlogs.map(b => {
+          {backlogs.map((b, idx) => {
             const isExpanded = expandedBacklogs.has(b.id);
+            const rowBg = idx % 2 === 1 ? 'var(--bg-hover)' : 'var(--bg-elevated)';
             return (
-              <div key={b.id} className="card" style={{ padding: 0, width: '100%', borderColor: isExpanded ? 'var(--accent-primary)' : 'var(--border-subtle)', transition: 'border-color 0.2s ease', overflow: 'hidden' }}>
+              <div key={b.id} className="card" style={{ padding: 0, width: '100%', backgroundColor: rowBg, borderColor: isExpanded ? 'var(--accent-primary)' : 'var(--border-subtle)', transition: 'border-color 0.2s ease', overflow: 'hidden' }}>
 
                 {/* Top action bar */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 14px 0', flexWrap: 'wrap' }}>

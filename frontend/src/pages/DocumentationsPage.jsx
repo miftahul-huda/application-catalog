@@ -148,8 +148,15 @@ export default function DocumentationsPage() {
               </tr>
             </thead>
             <tbody>
-              {docs.map(doc => (
-                <tr key={doc.id}>
+              {docs.map((doc, idx) => {
+                const rowBg = idx % 2 === 1 ? 'var(--bg-hover)' : 'transparent';
+                return (
+                <tr
+                  key={doc.id}
+                  style={{ background: rowBg }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-glass)'}
+                  onMouseLeave={e => e.currentTarget.style.background = rowBg}
+                >
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 600 }}>
                     {doc.id}
                   </td>
@@ -228,7 +235,8 @@ export default function DocumentationsPage() {
                     </Link>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

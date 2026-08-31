@@ -207,8 +207,12 @@ export default function DeploymentsPage() {
                 </tr>
               </thead>
               <tbody>
-                {deployments.map(d => (
-                  <tr key={d.id} className="table-row-hover" style={{ borderTop: '1px solid var(--border-subtle)' }}>
+                {deployments.map((d, idx) => (
+                  <tr
+                    key={d.id}
+                    className="table-row-hover"
+                    style={{ borderTop: '1px solid var(--border-subtle)', background: idx % 2 === 1 ? 'var(--bg-hover)' : 'transparent' }}
+                  >
                     <td style={{ padding: '14px 16px', fontSize: '0.85rem' }}>
                       <span className="badge badge-neutral" style={{ fontFamily: 'var(--font-mono)' }}>{d.id}</span>
                     </td>

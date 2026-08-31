@@ -36,17 +36,18 @@ function serializeDotEnv(vars) {
     .join('\n');
 }
 
-export default function DeploymentFormModal({ applicationId, appName, deployment, onClose, onSuccess }) {
+export default function DeploymentFormModal({ applicationId, appName, deployment, duplicateFrom, onClose, onSuccess }) {
   const { toast } = useUI();
   const [loading, setLoading] = useState(false);
+  const isDuplicate = !deployment && !!duplicateFrom;
   const [form, setForm] = useState({
     applicationId,
-    title: deployment ? (deployment.title || '') : (appName || ''),
+    title: deployment ? (deployment.title || '') : isDuplicate ? '' : (appName || ''),
     url: deployment ? (deployment.url || '') : '',
-    platformId: deployment ? (deployment.platformId || '') : '',
+    platformId: deployment ? (deployment.platformId || '') : (duplicateFrom?.platformId || ''),
     environmentId: deployment ? (deployment.environmentId || '') : '',
-    instructions: deployment ? (deployment.instructions || '') : '',
-    testingInstructions: deployment ? (deployment.testingInstructions || '') : '',
+    instructions: deployment ? (deployment.instructions || '') : (duplicateFrom?.instructions || ''),
+    testingInstructions: deployment ? (deployment.testingInstructions || '') : (duplicateFrom?.testingInstructions || ''),
   });
 
   const [platforms, setPlatforms] = useState([]);
@@ -64,9 +65,10 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
   }, [appName, deployment]);
 
   // Env Vars state
+  const sourceEnvVars = deployment?.envVars || duplicateFrom?.envVars;
   const [envVars, setEnvVars] = useState(
-    deployment && Array.isArray(deployment.envVars) && deployment.envVars.length > 0
-      ? deployment.envVars
+    Array.isArray(sourceEnvVars) && sourceEnvVars.length > 0
+      ? sourceEnvVars
       : [{ key: '', value: '' }]
   );
   const [showValues, setShowValues] = useState(false);
@@ -117,9 +119,30 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
     toast('Disalin ke clipboard', 'success');
   };
 
+  const duplicateRelationships = async (sourceDeploymentId, newDeploymentId) => {
+    try {
+      const { data: relationships } = await api.get('/relationships', { params: { deploymentId: sourceDeploymentId } });
+      for (const rel of relationships) {
+        await api.post('/relationships', {
+          applicationId: rel.applicationId,
+          deploymentId: newDeploymentId,
+          externalSystemType: rel.externalSystemType,
+          externalSystemProduct: rel.externalSystemProduct,
+          relatedApplicationId: rel.relatedApplicationId,
+          relatedDeploymentId: rel.relatedDeploymentId,
+          manualSystemName: rel.manualSystemName,
+          url: rel.url,
+          communicationProtocol: rel.communicationProtocol,
+          dataDescription: rel.dataDescription
+        });
+      }
+    } catch {
+      toast('Deployment tersimpan, tapi sebagian Relationship gagal diduplikasi', 'error');
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.url) { toast('URL Deployment wajib diisi', 'error'); return; }
     setLoading(true);
     try {
       const filtered = envVars.filter(v => v.key.trim());
@@ -127,7 +150,10 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
         await api.put(`/deployments/${deployment.id}`, { ...form, envVars: filtered });
         toast('Deployment berhasil diperbarui', 'success');
       } else {
-        await api.post('/deployments', { ...form, envVars: filtered });
+        const { data: created } = await api.post('/deployments', { ...form, envVars: filtered });
+        if (isDuplicate) {
+          await duplicateRelationships(duplicateFrom.id, created.id);
+        }
         toast('Deployment berhasil ditambahkan', 'success');
       }
       onSuccess();
@@ -141,12 +167,21 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal modal-lg" onClick={e => e.stopPropagation()} style={{ width: 820, maxHeight: '92vh', display: 'flex', flexDirection: 'column' }}>
         <div className="modal-header">
-          <span className="modal-title">{deployment ? 'Edit Deployment' : 'Tambah Deployment'}</span>
+          <span className="modal-title">{deployment ? 'Edit Deployment' : isDuplicate ? 'Duplikat Deployment' : 'Tambah Deployment'}</span>
           <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose}><X size={18} /></button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
           <div className="modal-body" style={{ overflowY: 'auto', flex: 1, padding: '12px 24px' }}>
+            {isDuplicate && (
+              <div style={{
+                marginBottom: '12px', padding: '8px 12px', borderRadius: '8px',
+                background: 'rgba(99,102,241,0.08)', border: '1px solid var(--border-subtle)',
+                fontSize: '0.82rem', color: 'var(--text-secondary)'
+              }}>
+                Instructions, testing procedure, environment variables, dan Relationship with External System disalin dari <strong>{duplicateFrom?.title || duplicateFrom?.url}</strong>. Pilih Environment baru dan lengkapi URL untuk deployment ini.
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 16px' }}>
 
               <div className="form-group" style={{ gridColumn: 'span 1', marginBottom: 0 }}>
@@ -171,8 +206,8 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
               </div>
 
               <div className="form-group" style={{ gridColumn: 'span 1', marginBottom: 0 }}>
-                <label className="form-label form-required">URL Deployment</label>
-                <input type="url" name="url" className="form-input" placeholder="https://myapp.staging.com" value={form.url} onChange={handleChange} required />
+                <label className="form-label">URL Deployment</label>
+                <input type="url" name="url" className="form-input" placeholder="https://myapp.staging.com" value={form.url} onChange={handleChange} />
               </div>
 
               <div className="form-group" style={{ gridColumn: '1/-1', marginBottom: 0 }}>
@@ -304,7 +339,7 @@ export default function DeploymentFormModal({ applicationId, appName, deployment
           <div className="modal-footer" style={{ marginTop: '12px' }}>
             <button type="button" className="btn btn-secondary" onClick={onClose}>Batal</button>
             <button type="submit" className="btn btn-primary" disabled={loading}>
-              {loading ? <><div className="spinner" style={{ width: 14, height: 14 }} /> Menyimpan...</> : (deployment ? 'Ubah Deployment' : 'Tambah Deployment')}
+              {loading ? <><div className="spinner" style={{ width: 14, height: 14 }} /> Menyimpan...</> : (deployment ? 'Ubah Deployment' : isDuplicate ? 'Simpan sebagai Deployment Baru' : 'Tambah Deployment')}
             </button>
           </div>
         </form>

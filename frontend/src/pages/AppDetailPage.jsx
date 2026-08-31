@@ -99,6 +99,7 @@ export default function AppDetailPage() {
   const [showBacklogForm, setShowBacklogForm] = useState(false);
   const [showDeployForm, setShowDeployForm] = useState(false);
   const [editDeployment, setEditDeployment] = useState(null);
+  const [duplicateDeployment, setDuplicateDeployment] = useState(null);
   const [showDevPicker, setShowDevPicker] = useState(false);
   const [showTechStackForm, setShowTechStackForm] = useState(false);
 
@@ -1217,8 +1218,8 @@ export default function AppDetailPage() {
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                  {deployments.map(d => (
-                    <div key={d.id} className="card shadow-hover">
+                  {deployments.map((d, idx) => (
+                    <div key={d.id} className="card shadow-hover" style={{ backgroundColor: idx % 2 === 1 ? 'var(--bg-hover)' : 'var(--bg-elevated)' }}>
                       {/* Card Header */}
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1rem' }}>
                         <div>
@@ -1244,7 +1245,11 @@ export default function AppDetailPage() {
                           {d.title && (
                             <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: '4px' }}>{d.title}</div>
                           )}
-                          <a href={d.url} target="_blank" rel="noreferrer" style={{ fontWeight: 600, color: 'var(--accent-primary)', fontSize: '0.9rem' }}>{d.url}</a>
+                          {d.url ? (
+                            <a href={d.url} target="_blank" rel="noreferrer" style={{ fontWeight: 600, color: 'var(--accent-primary)', fontSize: '0.9rem' }}>{d.url}</a>
+                          ) : (
+                            <span style={{ fontStyle: 'italic', color: 'var(--text-muted)', fontSize: '0.9rem' }}>Belum ada URL</span>
+                          )}
                         </div>
                         <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
                           <button
@@ -1254,6 +1259,14 @@ export default function AppDetailPage() {
                             title="Edit Deployment"
                           >
                             Edit
+                          </button>
+                          <button
+                            className="btn btn-secondary btn-sm"
+                            style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.8rem' }}
+                            onClick={() => { setDuplicateDeployment(d); setShowDeployForm(true); }}
+                            title="Duplikat sebagai Deployment Environment baru"
+                          >
+                            <Copy size={13} /> Duplikat
                           </button>
                           <button
                             className="btn btn-secondary btn-sm"
@@ -1279,11 +1292,23 @@ export default function AppDetailPage() {
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
                         <div>
                           <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Instructions</label>
-                          <MarkdownRenderer content={d.instructions} />
+                          <div style={{
+                            maxHeight: '220px', overflowY: 'auto', marginTop: '6px',
+                            padding: '10px 12px', borderRadius: '8px',
+                            border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)'
+                          }}>
+                            <MarkdownRenderer content={d.instructions} />
+                          </div>
                         </div>
                         <div>
                           <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary)' }}>Testing Procedure</label>
-                          <MarkdownRenderer content={d.testingInstructions} />
+                          <div style={{
+                            maxHeight: '220px', overflowY: 'auto', marginTop: '6px',
+                            padding: '10px 12px', borderRadius: '8px',
+                            border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)'
+                          }}>
+                            <MarkdownRenderer content={d.testingInstructions} />
+                          </div>
                         </div>
                       </div>
 
@@ -1434,8 +1459,9 @@ export default function AppDetailPage() {
           applicationId={id}
           appName={app?.name}
           deployment={editDeployment}
-          onClose={() => { setShowDeployForm(false); setEditDeployment(null); }}
-          onSuccess={() => { setShowDeployForm(false); setEditDeployment(null); load(); }}
+          duplicateFrom={duplicateDeployment}
+          onClose={() => { setShowDeployForm(false); setEditDeployment(null); setDuplicateDeployment(null); }}
+          onSuccess={() => { setShowDeployForm(false); setEditDeployment(null); setDuplicateDeployment(null); load(); }}
         />
       )}
       {showDevPicker && (

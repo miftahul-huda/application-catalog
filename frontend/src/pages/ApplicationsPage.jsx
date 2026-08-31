@@ -191,8 +191,15 @@ export default function ApplicationsPage() {
               </tr>
             </thead>
             <tbody>
-              {apps.map(app => (
-                <tr key={app.id}>
+              {apps.map((app, idx) => {
+                const rowBg = idx % 2 === 1 ? 'var(--bg-hover)' : 'transparent';
+                return (
+                <tr
+                  key={app.id}
+                  style={{ background: rowBg }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-glass)'}
+                  onMouseLeave={e => e.currentTarget.style.background = rowBg}
+                >
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', fontWeight: 600 }}>
                     {app.id}
                   </td>
@@ -276,7 +283,8 @@ export default function ApplicationsPage() {
                     </Link>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

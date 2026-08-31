@@ -148,8 +148,15 @@ export default function SourceCodesPage() {
               </tr>
             </thead>
             <tbody>
-              {sourceCodes.map(sc => (
-                <tr key={sc.id}>
+              {sourceCodes.map((sc, idx) => {
+                const rowBg = idx % 2 === 1 ? 'var(--bg-hover)' : 'transparent';
+                return (
+                <tr
+                  key={sc.id}
+                  style={{ background: rowBg }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-glass)'}
+                  onMouseLeave={e => e.currentTarget.style.background = rowBg}
+                >
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 600 }}>
                     {sc.id}
                   </td>
@@ -209,7 +216,8 @@ export default function SourceCodesPage() {
                     </Link>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -209,8 +209,15 @@ export default function ErrorReportsPage() {
               </tr>
             </thead>
             <tbody>
-              {bugs.map((b) => (
-                <tr key={b.id}>
+              {bugs.map((b, idx) => {
+                const rowBg = idx % 2 === 1 ? 'var(--bg-hover)' : 'transparent';
+                return (
+                <tr
+                  key={b.id}
+                  style={{ background: rowBg }}
+                  onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-glass)'}
+                  onMouseLeave={e => e.currentTarget.style.background = rowBg}
+                >
                   <td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', fontWeight: 600 }}>{b.id}</td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 500 }}>
@@ -271,7 +278,8 @@ export default function ErrorReportsPage() {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
