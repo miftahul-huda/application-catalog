@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Plus, ArrowLeft, Copy, Search, ExternalLink, Clock, Tag, FileText, Link2, LayoutGrid, FileSearch, BookOpen, Edit2, Trash2 } from 'lucide-react';
+import { Plus, ArrowLeft, Copy, Search, ExternalLink, Clock, Tag, FileText, Link2, LayoutGrid, FileSearch, BookOpen, Network, Edit2, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
@@ -9,6 +9,7 @@ import AppGroupFormModal from '../components/AppGroupFormModal';
 import DocumentFormModal from '../components/DocumentFormModal';
 import GroupDocumentationFormModal from '../components/GroupDocumentationFormModal';
 import GroupDocumentationDetailModal from '../components/GroupDocumentationDetailModal';
+import GroupRelationshipDiagram from '../components/GroupRelationshipDiagram';
 
 const DOC_TYPE_COLORS = {
   'SRS': 'badge-primary',
@@ -184,7 +185,8 @@ export default function AppGroupDetailPage() {
         {[
           { id: 'Applications', icon: LayoutGrid },
           { id: 'Documentation', icon: BookOpen },
-          { id: 'Documents', icon: FileSearch }
+          { id: 'Documents', icon: FileSearch },
+          { id: 'Relationships', icon: Network }
         ].map(tab => (
           <button 
             key={tab.id} 
@@ -538,6 +540,10 @@ export default function AppGroupDetailPage() {
                 )}
               </div>
             </div>
+          )}
+
+          {activeTab === 'Relationships' && (
+            <GroupRelationshipDiagram groupId={id} apps={apps} />
           )}
         </motion.div>
       </AnimatePresence>
