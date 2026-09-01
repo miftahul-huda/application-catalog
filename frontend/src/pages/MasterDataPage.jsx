@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import {
@@ -10,6 +10,10 @@ import {
   Server as ServerIcon,
   Globe as GlobeIcon,
   BookOpen as BookOpenIcon,
+  Network as NetworkIcon,
+  Package as PackageIcon,
+  ChevronLeft as ChevronLeftIcon,
+  ChevronRight as ChevronRightIcon,
   Plus as PlusIcon,
   Pencil as PencilIcon,
   Trash as TrashIcon
@@ -25,6 +29,8 @@ const TABS = [
   { id: 'platforms', label: 'Deployment Platforms', icon: ServerIcon, endpoint: '/master/platforms' },
   { id: 'environments', label: 'Environments', icon: GlobeIcon, endpoint: '/master/environments' },
   { id: 'docTypes', label: 'Documentation Types', icon: BookOpenIcon, endpoint: '/master/doc-types' },
+  { id: 'externalSystemTypes', label: 'External System Types', icon: NetworkIcon, endpoint: '/master/external-system-types', hasAppLikeFlag: true },
+  { id: 'externalSystemProducts', label: 'External System Products', icon: PackageIcon, endpoint: '/master/external-system-products', hasType: true, typeEndpoint: '/master/external-system-types' },
 ];
 
 export default function MasterDataPage() {
@@ -32,16 +38,48 @@ export default function MasterDataPage() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const { showToast, confirm } = useUI();
-  
+
+  // Tabs scroll state
+  const tabsScrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateTabsScrollState = () => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    updateTabsScrollState();
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateTabsScrollState);
+    window.addEventListener('resize', updateTabsScrollState);
+    return () => {
+      el.removeEventListener('scroll', updateTabsScrollState);
+      window.removeEventListener('resize', updateTabsScrollState);
+    };
+  }, []);
+
+  const scrollTabs = (direction) => {
+    tabsScrollRef.current?.scrollBy({ left: direction * 240, behavior: 'smooth' });
+  };
+
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState({ name: '', description: '' });
+  const [typeOptions, setTypeOptions] = useState([]);
 
   const activeTabConfig = TABS.find(t => t.id === activeTab);
 
   useEffect(() => {
     fetchData();
+    if (activeTabConfig.hasType) {
+      api.get(activeTabConfig.typeEndpoint).then(res => setTypeOptions(res.data)).catch(() => setTypeOptions([]));
+    }
   }, [activeTab]);
 
   const fetchData = async () => {
@@ -59,10 +97,20 @@ export default function MasterDataPage() {
   const handleOpenModal = (item = null) => {
     if (item) {
       setEditingItem(item);
-      setFormData({ name: item.name, description: item.description || '' });
+      setFormData({
+        name: item.name,
+        description: item.description || '',
+        ...(activeTabConfig.hasAppLikeFlag && { isAppLike: !!item.isAppLike }),
+        ...(activeTabConfig.hasType && { typeId: item.typeId || '' }),
+      });
     } else {
       setEditingItem(null);
-      setFormData({ name: '', description: '' });
+      setFormData({
+        name: '',
+        description: '',
+        ...(activeTabConfig.hasAppLikeFlag && { isAppLike: false }),
+        ...(activeTabConfig.hasType && { typeId: '' }),
+      });
     }
     setIsModalOpen(true);
   };
@@ -74,6 +122,10 @@ export default function MasterDataPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (activeTabConfig.hasType && !formData.typeId) {
+      showToast('error', 'External System Type is required');
+      return;
+    }
     try {
       if (editingItem) {
         await api.put(`${activeTabConfig.endpoint}/${editingItem.id}`, formData);
@@ -108,32 +160,44 @@ export default function MasterDataPage() {
         <p className="page-subtitle">Configure dropdown options and system classifications</p>
       </div>
 
-      <div className="tabs" style={{ marginBottom: 'var(--space-6)' }}>
-        {TABS.map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`tab-btn ${isActive ? 'active' : ''}`}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '8px',
-                padding: '12px 20px', border: 'none', borderBottom: isActive ? '2px solid var(--accent-primary)' : '2px solid transparent',
-                background: 'transparent',
-                color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
-                fontWeight: isActive ? 600 : 500,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseOver={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--text-secondary)'; }}
-              onMouseOut={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--text-muted)'; }}
-            >
-              <Icon style={{ width: '18px', height: '18px' }} />
-              {tab.label}
-            </button>
-          );
-        })}
+      <div className="tabs-scroll-wrap" style={{ marginBottom: 'var(--space-6)' }}>
+        {canScrollLeft && (
+          <button className="tabs-scroll-btn" onClick={() => scrollTabs(-1)} aria-label="Scroll tabs left">
+            <ChevronLeftIcon style={{ width: '16px', height: '16px' }} />
+          </button>
+        )}
+        <div className="tabs" ref={tabsScrollRef} style={{ marginBottom: 0 }}>
+          {TABS.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`tab-btn ${isActive ? 'active' : ''}`}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '8px',
+                  padding: '12px 20px', border: 'none', borderBottom: isActive ? '2px solid var(--accent-primary)' : '2px solid transparent',
+                  background: 'transparent',
+                  color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+                  fontWeight: isActive ? 600 : 500,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                }}
+                onMouseOver={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--text-secondary)'; }}
+                onMouseOut={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--text-muted)'; }}
+              >
+                <Icon style={{ width: '18px', height: '18px' }} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+        {canScrollRight && (
+          <button className="tabs-scroll-btn" onClick={() => scrollTabs(1)} aria-label="Scroll tabs right">
+            <ChevronRightIcon style={{ width: '16px', height: '16px' }} />
+          </button>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -156,10 +220,13 @@ export default function MasterDataPage() {
                 <p>No items found in this category.</p>
               </div>
             ) : (
+              <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-secondary)', borderBottom: '1px solid var(--border)' }}>
                     <th style={{ padding: '16px 24px', fontWeight: 600 }}>Name</th>
+                    {activeTabConfig.hasType && <th style={{ padding: '16px 24px', fontWeight: 600 }}>Type</th>}
+                    {activeTabConfig.hasAppLikeFlag && <th style={{ padding: '16px 24px', fontWeight: 600 }}>App-like</th>}
                     <th style={{ padding: '16px 24px', fontWeight: 600 }}>Description</th>
                     <th style={{ padding: '16px 24px', fontWeight: 600, width: '120px', textAlign: 'right' }}>Actions</th>
                   </tr>
@@ -168,6 +235,8 @@ export default function MasterDataPage() {
                   {data.map(item => (
                     <tr key={item.id} style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '16px 24px' }}>{item.name}</td>
+                      {activeTabConfig.hasType && <td style={{ padding: '16px 24px', color: 'var(--text-secondary)' }}>{item.type?.name || '-'}</td>}
+                      {activeTabConfig.hasAppLikeFlag && <td style={{ padding: '16px 24px', color: 'var(--text-secondary)' }}>{item.isAppLike ? 'Yes' : 'No'}</td>}
                       <td style={{ padding: '16px 24px', color: 'var(--text-secondary)' }}>{item.description || '-'}</td>
                       <td style={{ padding: '16px 24px', textAlign: 'right' }}>
                         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
@@ -183,6 +252,7 @@ export default function MasterDataPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         </div>
@@ -223,6 +293,32 @@ export default function MasterDataPage() {
                     autoFocus
                   />
                 </div>
+                {activeTabConfig.hasType && (
+                  <div className="form-group">
+                    <label>External System Type</label>
+                    <select
+                      className="input"
+                      value={formData.typeId}
+                      onChange={e => setFormData({ ...formData, typeId: e.target.value })}
+                      required
+                    >
+                      <option value="">— Select type —</option>
+                      {typeOptions.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                    </select>
+                  </div>
+                )}
+                {activeTabConfig.hasAppLikeFlag && (
+                  <div className="form-group">
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={formData.isAppLike}
+                        onChange={e => setFormData({ ...formData, isAppLike: e.target.checked })}
+                      />
+                      App-like (uses application/deployment picker instead of a product list)
+                    </label>
+                  </div>
+                )}
                 <div className="form-group">
                   <label>Description (Optional)</label>
                   <textarea

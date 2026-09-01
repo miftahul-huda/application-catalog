@@ -57,7 +57,7 @@ app.use((err, req, res, next) => {
 });
 
 const seedMasterData = async () => {
-  const { ApplicationProject, ApplicationCategory, ApplicationFunction, DeveloperRole, BacklogStatus, DeploymentPlatform, DeploymentEnvironment, DocumentationType } = require('./models');
+  const { ApplicationProject, ApplicationCategory, ApplicationFunction, DeveloperRole, BacklogStatus, DeploymentPlatform, DeploymentEnvironment, DocumentationType, ExternalSystemType, ExternalSystemProduct } = require('./models');
   const projectCount = await ApplicationProject.count();
   if (projectCount === 0) {
     await ApplicationProject.bulkCreate([
@@ -111,6 +111,25 @@ const seedMasterData = async () => {
       { name: 'CI/CD' }, { name: 'Runbook & Incident Management' }, { name: 'Disaster Recovery Plan' },
       { name: 'User Manual/FAQ' }, { name: 'Other' }
     ]);
+  }
+  const sysTypeCount = await ExternalSystemType.count();
+  if (sysTypeCount === 0) {
+    const seedProducts = {
+      'Relational Database': ['PostgreSQL', 'MySQL', 'SQL Server', 'Oracle', 'MariaDB'],
+      'Non Relational Database': ['MongoDB', 'Cassandra', 'DynamoDB', 'Firestore', 'CouchDB'],
+      'InMem Data Store': ['Redis', 'Memcache'],
+      'Messaging': ['Kafka', 'RabbitMQ', 'ActiveMQ', 'Google Pub/Sub', 'Amazon SQS/SNS'],
+      'Email System': ['SMTP', 'SendGrid', 'Amazon SES', 'Gmail API'],
+      'Job': [],
+      'Application': [],
+      'Object Storage': ['Google Cloud Storage', 'Google Drive', 'Amazon S3', 'Azure Blob Storage'],
+    };
+    for (const [name, products] of Object.entries(seedProducts)) {
+      const type = await ExternalSystemType.create({ name, isAppLike: name === 'Job' || name === 'Application' });
+      if (products.length) {
+        await ExternalSystemProduct.bulkCreate(products.map(p => ({ name: p, typeId: type.id })));
+      }
+    }
   }
 };
 

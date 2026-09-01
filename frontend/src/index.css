@@ -410,9 +410,11 @@ input, textarea, select, button { font-family: inherit; }
 .main-content {
   margin-left: var(--sidebar-width);
   flex: 1;
+  min-width: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 
 .topbar {
@@ -1151,11 +1153,35 @@ tbody td:first-child { color: var(--text-primary); font-weight: 500; }
 .toast-text { font-size: 0.875rem; color: var(--text-primary); flex: 1; font-weight: 500; }
 
 /* ===================== TABS ===================== */
+.tabs-scroll-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tabs-scroll-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition-fast);
+}
+.tabs-scroll-btn:hover { color: var(--text-primary); background: var(--bg-glass); }
+
 .tabs {
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   gap: var(--space-1);
   overflow-x: auto;
+  min-width: 0;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }

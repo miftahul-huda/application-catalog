@@ -1,41 +1,25 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Network } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 
-const SYSTEM_TYPES = [
-  'Relational Database',
-  'Non Relational Database',
-  'InMem Data Store',
-  'Messaging',
-  'Email System',
-  'Job',
-  'Application',
-  'Object Storage',
-];
-
-const PRODUCT_OPTIONS = {
-  'Relational Database': ['PostgreSQL', 'MySQL', 'SQL Server', 'Oracle', 'MariaDB'],
-  'Non Relational Database': ['MongoDB', 'Cassandra', 'DynamoDB', 'Firestore', 'CouchDB'],
-  'InMem Data Store': ['Redis', 'Memcache'],
-  'Messaging': ['Kafka', 'RabbitMQ', 'ActiveMQ', 'Google Pub/Sub', 'Amazon SQS/SNS'],
-  'Email System': ['SMTP', 'SendGrid', 'Amazon SES', 'Gmail API'],
-  'Object Storage': ['Google Cloud Storage', 'Google Drive', 'Amazon S3', 'Azure Blob Storage'],
-};
-
 const PROTOCOL_OPTIONS = ['REST API', 'SOAP', 'Socket', 'WebSocket', 'gRPC', 'GraphQL', 'JDBC/ODBC', 'SFTP'];
 
 const OTHER = '__other__';
-const isAppLikeType = (type) => type === 'Application' || type === 'Job';
 
 export default function RelationshipFormModal({ applicationId, deploymentId, relationship, onClose, onSuccess }) {
   const { toast } = useUI();
   const [loading, setLoading] = useState(false);
   const [allApps, setAllApps] = useState([]);
   const [relatedDeployments, setRelatedDeployments] = useState([]);
+  const [systemTypes, setSystemTypes] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [productsLoaded, setProductsLoaded] = useState(false);
+  const productInitRef = useRef(false);
+
   const [entryMode, setEntryMode] = useState(() => { // 'registered' | 'manual'
-    if (relationship && isAppLikeType(relationship.externalSystemType)) {
+    if (relationship && (relationship.externalSystemType === 'Application' || relationship.externalSystemType === 'Job')) {
       return relationship.relatedApplicationId ? 'registered' : 'manual';
     }
     return 'manual';
@@ -51,18 +35,11 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
     dataDescription: relationship?.dataDescription || '',
   });
 
-  const [productSelect, setProductSelect] = useState(() => {
-    if (!relationship) return '';
-    const opts = PRODUCT_OPTIONS[relationship.externalSystemType] || [];
-    if (isAppLikeType(relationship.externalSystemType)) return '';
-    return opts.includes(relationship.externalSystemProduct) ? relationship.externalSystemProduct : OTHER;
-  });
-  const [customProduct, setCustomProduct] = useState(() => {
-    if (!relationship) return '';
-    const opts = PRODUCT_OPTIONS[relationship.externalSystemType] || [];
-    if (isAppLikeType(relationship.externalSystemType)) return '';
-    return opts.includes(relationship.externalSystemProduct) ? '' : relationship.externalSystemProduct;
-  });
+  const selectedType = systemTypes.find(t => t.name === form.externalSystemType);
+  const isAppLike = !!selectedType?.isAppLike;
+
+  const [productSelect, setProductSelect] = useState('');
+  const [customProduct, setCustomProduct] = useState('');
 
   const [protocolSelect, setProtocolSelect] = useState(() => {
     if (!relationship?.communicationProtocol) return '';
@@ -75,10 +52,11 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
 
   useEffect(() => {
     api.get('/apps').then(res => setAllApps(res.data || [])).catch(() => {});
+    api.get('/master/external-system-types').then(res => setSystemTypes(res.data || [])).catch(() => {});
   }, []);
 
   useEffect(() => {
-    const shouldFetch = isAppLikeType(form.externalSystemType) && entryMode === 'registered' && !!form.relatedApplicationId;
+    const shouldFetch = isAppLike && entryMode === 'registered' && !!form.relatedApplicationId;
     (async () => {
       if (!shouldFetch) {
         setRelatedDeployments([]);
@@ -91,13 +69,31 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
         setRelatedDeployments([]);
       }
     })();
-  }, [form.externalSystemType, form.relatedApplicationId, entryMode]);
+  }, [isAppLike, form.relatedApplicationId, entryMode]);
 
-  const productOptions = useMemo(() => PRODUCT_OPTIONS[form.externalSystemType] || [], [form.externalSystemType]);
+  // Fetch products whenever the resolved type changes (waits for systemTypes to load)
+  useEffect(() => {
+    if (!selectedType || isAppLike) return;
+    let cancelled = false;
+    api.get('/master/external-system-products', { params: { typeId: selectedType.id } })
+      .then(res => { if (!cancelled) { setProducts(res.data || []); setProductsLoaded(true); } })
+      .catch(() => { if (!cancelled) { setProducts([]); setProductsLoaded(true); } });
+    return () => { cancelled = true; };
+  }, [selectedType?.id, isAppLike]);
+
+  // Once products for the relationship being edited are loaded, resolve the initial product selection
+  useEffect(() => {
+    if (!relationship || productInitRef.current || isAppLike || !productsLoaded) return;
+    const opts = products.map(p => p.name);
+    setProductSelect(opts.includes(relationship.externalSystemProduct) ? relationship.externalSystemProduct : OTHER);
+    setCustomProduct(opts.includes(relationship.externalSystemProduct) ? '' : relationship.externalSystemProduct);
+    productInitRef.current = true;
+  }, [relationship, isAppLike, productsLoaded, products]);
 
   const handleTypeChange = (e) => {
     const type = e.target.value;
-    setForm(f => ({ ...f, externalSystemType: type, relatedApplicationId: '', relatedDeploymentId: '', manualSystemName: '', url: isAppLikeType(type) ? '' : f.url }));
+    const typeIsAppLike = !!systemTypes.find(t => t.name === type)?.isAppLike;
+    setForm(f => ({ ...f, externalSystemType: type, relatedApplicationId: '', relatedDeploymentId: '', manualSystemName: '', url: typeIsAppLike ? '' : f.url }));
     setProductSelect('');
     setCustomProduct('');
     setEntryMode('manual');
@@ -135,7 +131,7 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
       url: form.url,
     };
 
-    if (isAppLikeType(form.externalSystemType)) {
+    if (isAppLike) {
       if (entryMode === 'registered') {
         if (!form.relatedApplicationId) {
           toast('Pilih aplikasi yang terdaftar', 'error');
@@ -194,7 +190,7 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
     setLoading(false);
   };
 
-  const urlReadOnly = isAppLikeType(form.externalSystemType) && entryMode === 'registered' && !!form.relatedDeploymentId;
+  const urlReadOnly = isAppLike && entryMode === 'registered' && !!form.relatedDeploymentId;
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
@@ -213,12 +209,12 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
               <label className="form-label form-required">External System Type</label>
               <select className="form-select" value={form.externalSystemType} onChange={handleTypeChange} required>
                 <option value="">— Pilih tipe —</option>
-                {SYSTEM_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {systemTypes.map(t => <option key={t.id} value={t.name}>{t.name}</option>)}
               </select>
             </div>
 
             {/* External System Product */}
-            {form.externalSystemType && !isAppLikeType(form.externalSystemType) && (
+            {form.externalSystemType && !isAppLike && (
               <div className="form-group">
                 <label className="form-label form-required">External System Product</label>
                 <select
@@ -228,7 +224,7 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
                   required
                 >
                   <option value="">— Pilih product —</option>
-                  {productOptions.map(p => <option key={p} value={p}>{p}</option>)}
+                  {products.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}
                   <option value={OTHER}>Other (specify)</option>
                 </select>
                 {productSelect === OTHER && (
@@ -244,7 +240,7 @@ export default function RelationshipFormModal({ applicationId, deploymentId, rel
             )}
 
             {/* Application / Job picker */}
-            {isAppLikeType(form.externalSystemType) && (
+            {isAppLike && (
               <div className="form-group">
                 <label className="form-label form-required">
                   {form.externalSystemType === 'Job' ? 'Job / Aplikasi' : 'Aplikasi'}

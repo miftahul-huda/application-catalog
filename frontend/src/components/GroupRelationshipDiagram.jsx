@@ -6,6 +6,7 @@ import MermaidBlock from './MermaidBlock';
 
 const sanitizeId = (value) => 'n_' + String(value).replace(/[^a-zA-Z0-9_]/g, '_');
 const escapeLabel = (value) => String(value ?? '').replace(/"/g, "'").replace(/[\r\n]+/g, ' ').trim();
+const truncateLabel = (value, max = 40) => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
 
 // Turns the raw relationship rows into mermaid flowchart syntax.
 // Three node kinds are distinguished visually via classDef:
@@ -47,7 +48,7 @@ function buildMermaidDiagram(groupId, apps, relationships) {
     if (!rel.Application) return;
     const sourceId = addAppNode(rel.Application);
     const targetId = rel.relatedApplication ? addAppNode(rel.relatedApplication) : addExternalSystemNode(rel);
-    const label = escapeLabel(rel.communicationProtocol || rel.externalSystemType || '');
+    const label = truncateLabel(escapeLabel(rel.dataDescription || rel.externalSystemType || ''));
     edgeLines.push(label ? `  ${sourceId} -->|${label}| ${targetId}` : `  ${sourceId} --> ${targetId}`);
   });
 

@@ -23,8 +23,14 @@ const KnowledgeBase = require('./KnowledgeBase');
 const ApplicationRelationship = require('./ApplicationRelationship');
 const GroupDocumentation = require('./GroupDocumentation');
 const DocumentationType = require('./DocumentationType');
+const ExternalSystemType = require('./ExternalSystemType');
+const ExternalSystemProduct = require('./ExternalSystemProduct');
 
 // Associations
+
+// ExternalSystemType / ExternalSystemProduct
+ExternalSystemType.hasMany(ExternalSystemProduct, { foreignKey: 'typeId', as: 'products', onDelete: 'CASCADE' });
+ExternalSystemProduct.belongsTo(ExternalSystemType, { foreignKey: 'typeId', as: 'type' });
 
 // ApplicationGroup
 ApplicationGroup.belongsTo(ApplicationProject, { foreignKey: 'projectId', as: 'project' });
@@ -127,7 +133,9 @@ const models = {
   KnowledgeBase,
   ApplicationRelationship,
   GroupDocumentation,
-  DocumentationType
+  DocumentationType,
+  ExternalSystemType,
+  ExternalSystemProduct
 };
 
 module.exports = models;

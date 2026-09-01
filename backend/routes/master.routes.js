@@ -9,7 +9,9 @@ const {
   BacklogStatus,
   DeploymentPlatform,
   DeploymentEnvironment,
-  DocumentationType
+  DocumentationType,
+  ExternalSystemType,
+  ExternalSystemProduct
 } = require('../models');
 
 // Generic CRUD factory
@@ -95,5 +97,48 @@ router.get('/doc-types', protect, approvedOnly, docType.list);
 router.post('/doc-types', protect, adminOnly, docType.create);
 router.put('/doc-types/:id', protect, adminOnly, docType.update);
 router.delete('/doc-types/:id', protect, adminOnly, docType.remove);
+
+// External System Types
+const sysType = crudFor(ExternalSystemType);
+router.get('/external-system-types', protect, approvedOnly, sysType.list);
+router.post('/external-system-types', protect, adminOnly, sysType.create);
+router.put('/external-system-types/:id', protect, adminOnly, sysType.update);
+router.delete('/external-system-types/:id', protect, adminOnly, sysType.remove);
+
+// External System Products (optionally filtered by ?typeId=)
+router.get('/external-system-products', protect, approvedOnly, async (req, res) => {
+  try {
+    const where = {};
+    if (req.query.typeId) where.typeId = req.query.typeId;
+    const products = await ExternalSystemProduct.findAll({
+      where,
+      include: [{ model: ExternalSystemType, as: 'type', attributes: ['id', 'name', 'isAppLike'] }],
+      order: [['name', 'ASC']]
+    });
+    res.json(products);
+  } catch (e) { res.status(500).json({ message: e.message }); }
+});
+router.post('/external-system-products', protect, adminOnly, async (req, res) => {
+  try {
+    if (!req.body.typeId) return res.status(400).json({ message: 'External System Type is required' });
+    res.status(201).json(await ExternalSystemProduct.create(req.body));
+  } catch (e) { res.status(400).json({ message: e.message }); }
+});
+router.put('/external-system-products/:id', protect, adminOnly, async (req, res) => {
+  try {
+    const item = await ExternalSystemProduct.findByPk(req.params.id);
+    if (!item) return res.status(404).json({ message: 'Not found' });
+    await item.update(req.body);
+    res.json(item);
+  } catch (e) { res.status(400).json({ message: e.message }); }
+});
+router.delete('/external-system-products/:id', protect, adminOnly, async (req, res) => {
+  try {
+    const item = await ExternalSystemProduct.findByPk(req.params.id);
+    if (!item) return res.status(404).json({ message: 'Not found' });
+    await item.destroy();
+    res.json({ message: 'Deleted' });
+  } catch (e) { res.status(500).json({ message: e.message }); }
+});
 
 module.exports = router;
