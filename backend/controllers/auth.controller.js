@@ -1,6 +1,7 @@
 const { OAuth2Client } = require('google-auth-library');
 const { User } = require('../models');
 const { generateToken } = require('../utils/auth');
+const autoApproveDomains = require('../config/autoApprove');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -19,11 +20,28 @@ const googleLogin = async (req, res) => {
     let user = await User.findOne({ where: { email } });
 
     if (!user) {
-      // Create new user, pending approval
-      // First user could be Admin automatically? Let's check user count
+      // Create new user, pending approval by default
       const userCount = await User.count();
-      const role = userCount === 0 ? 'Admin' : 'User';
-      const isApproved = userCount === 0; // First user (Admin) is auto-approved
+
+      let role = 'User';
+      let isApproved = false;
+
+      if (userCount === 0) {
+        // First user in the system is auto-approved as Admin
+        role = 'Admin';
+        isApproved = true;
+      } else {
+        // Domains configured in config/autoApprove.js are auto-approved
+        // with the configured default role
+        const emailDomain = email.split('@')[1]?.toLowerCase();
+        const domainRule = autoApproveDomains.find(
+          d => d.domain.toLowerCase() === emailDomain
+        );
+        if (domainRule) {
+          role = domainRule.role;
+          isApproved = true;
+        }
+      }
 
       user = await User.create({
         email,
