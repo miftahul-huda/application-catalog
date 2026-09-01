@@ -1,4 +1,5 @@
 const { Application, ApplicationGroup, ApplicationCategory, ApplicationFunction, ApplicationDeveloper, DeveloperRole, ApplicationProject, User, Backlog, Deployment, SourceCode, BugHistory, Documentation, ExternalUserApplication } = require('../models');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 const getApps = async (req, res) => {
   const { groupId, categoryId, functionId, search } = req.query;
@@ -27,16 +28,21 @@ const getApps = async (req, res) => {
     where.id = { [Op.in]: allowedIds };
   }
 
+  const include = [
+    { model: ApplicationCategory, as: 'category' },
+    { model: ApplicationFunction, as: 'function' },
+    { model: ApplicationGroup, as: 'group' }
+  ];
+  const order = [['createdAt', 'DESC']];
+
   try {
-    const apps = await Application.findAll({
-      where,
-      include: [
-        { model: ApplicationCategory, as: 'category' },
-        { model: ApplicationFunction, as: 'function' },
-        { model: ApplicationGroup, as: 'group' }
-      ],
-      order: [['createdAt', 'DESC']]
-    });
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await Application.findAndCountAll({ where, include, order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const apps = await Application.findAll({ where, include, order });
     res.json(apps);
   } catch (error) {
     res.status(500).json({ message: error.message });

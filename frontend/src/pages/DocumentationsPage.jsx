@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Folder, Calendar, User, FileText, ArrowRight } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
+import Pagination from '../components/Pagination';
 
 export default function DocumentationsPage() {
   const { toast } = useUI();
@@ -14,6 +15,12 @@ export default function DocumentationsPage() {
   const [search, setSearch] = useState('');
   const [appId, setAppId] = useState('');
 
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   // Fetch applications list to populate dropdown options
   const fetchApps = useCallback(async () => {
     try {
@@ -24,26 +31,33 @@ export default function DocumentationsPage() {
     }
   }, []);
 
-  // Fetch documentations with filters
+  // Fetch documentations with filters (server-side pagination)
   const fetchDocs = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (appId) params.appId = appId;
       if (search.trim()) params.search = search;
 
       const res = await api.get('/documentations', { params });
-      setDocs(res.data || []);
+      setDocs(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch (err) {
       toast('Gagal memuat daftar dokumentasi', 'error');
     } finally {
       setLoading(false);
     }
-  }, [appId, search, toast]);
+  }, [appId, search, page, limit, toast]);
 
   useEffect(() => {
     fetchApps();
   }, [fetchApps]);
+
+  // Reset to first page whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [search, appId]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -51,7 +65,7 @@ export default function DocumentationsPage() {
     }, 300); // Debounce search
 
     return () => clearTimeout(delayDebounceFn);
-  }, [search, appId, fetchDocs]);
+  }, [fetchDocs]);
 
   return (
     <div className="animate-fade-in" style={{ padding: '4px' }}>
@@ -68,7 +82,7 @@ export default function DocumentationsPage() {
       {/* Filters Toolbar */}
       <div className="card" style={{
         padding: '16px 20px',
-        marginBottom: '1.5rem',
+        marginBottom: '10px',
         background: 'var(--bg-glass)',
         backdropFilter: 'blur(10px)',
         border: '1px solid var(--border-subtle)',
@@ -117,9 +131,19 @@ export default function DocumentationsPage() {
 
         {/* Counter */}
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{docs.length}</span> dokumen
+          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{docs.length}</span> dari <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{total}</span> dokumen
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="dokumen"
+      />
 
       {/* Documentations Table */}
       {loading ? (
@@ -173,7 +197,7 @@ export default function DocumentationsPage() {
                       }}
                     >
                       <FileText size={14} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
-                      <span style={{ textDecoration: 'underline' }}>{doc.title}</span>
+                      <span>{doc.title}</span>
                     </Link>
                   </td>
                   <td>
@@ -241,6 +265,16 @@ export default function DocumentationsPage() {
           </table>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="dokumen"
+      />
     </div>
   );
 }

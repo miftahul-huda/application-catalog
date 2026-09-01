@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect, internalOnly } = require('../middleware/auth');
 const { SourceCode, Application } = require('../models');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 // GET all source codes for an application
 router.get('/', protect, internalOnly, async (req, res) => {
@@ -18,14 +19,17 @@ router.get('/', protect, internalOnly, async (req, res) => {
     ];
   }
 
+  const include = [{ model: Application, attributes: ['id', 'name'] }];
+  const order = [['createdAt', 'DESC']];
+
   try {
-    const sourceCodes = await SourceCode.findAll({
-      where,
-      include: [
-        { model: Application, attributes: ['id', 'name'] }
-      ],
-      order: [['createdAt', 'DESC']]
-    });
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await SourceCode.findAndCountAll({ where, include, order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const sourceCodes = await SourceCode.findAll({ where, include, order });
     res.json(sourceCodes);
   } catch (error) {
     res.status(500).json({ message: error.message });

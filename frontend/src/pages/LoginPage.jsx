@@ -93,7 +93,7 @@ export default function LoginPage() {
       display: 'flex',
       alignItems: 'stretch',
       background: '#080b12',
-      fontFamily: "'Inter', system-ui, sans-serif",
+      fontFamily: 'var(--font-sans)',
     }}>
       {/* ── Left panel ── */}
       <div style={{

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Folder, Calendar, GitBranch, ArrowRight, Globe } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
+import Pagination from '../components/Pagination';
 
 export default function SourceCodesPage() {
   const { toast } = useUI();
@@ -14,6 +15,12 @@ export default function SourceCodesPage() {
   const [search, setSearch] = useState('');
   const [appId, setAppId] = useState('');
 
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   // Fetch applications list to populate dropdown options
   const fetchApps = useCallback(async () => {
     try {
@@ -24,26 +31,33 @@ export default function SourceCodesPage() {
     }
   }, []);
 
-  // Fetch source codes with filters
+  // Fetch source codes with filters (server-side pagination)
   const fetchSourceCodes = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (appId) params.appId = appId;
       if (search.trim()) params.search = search;
 
       const res = await api.get('/source-codes', { params });
-      setSourceCodes(res.data || []);
+      setSourceCodes(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch (err) {
       toast('Gagal memuat daftar source code', 'error');
     } finally {
       setLoading(false);
     }
-  }, [appId, search, toast]);
+  }, [appId, search, page, limit, toast]);
 
   useEffect(() => {
     fetchApps();
   }, [fetchApps]);
+
+  // Reset to first page whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [search, appId]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -51,7 +65,7 @@ export default function SourceCodesPage() {
     }, 300); // Debounce search
 
     return () => clearTimeout(delayDebounceFn);
-  }, [search, appId, fetchSourceCodes]);
+  }, [fetchSourceCodes]);
 
   return (
     <div className="animate-fade-in" style={{ padding: '4px' }}>
@@ -68,7 +82,7 @@ export default function SourceCodesPage() {
       {/* Filters Toolbar */}
       <div className="card" style={{
         padding: '16px 20px',
-        marginBottom: '1.5rem',
+        marginBottom: '10px',
         background: 'var(--bg-glass)',
         backdropFilter: 'blur(10px)',
         border: '1px solid var(--border-subtle)',
@@ -117,9 +131,19 @@ export default function SourceCodesPage() {
 
         {/* Counter */}
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{sourceCodes.length}</span> repository
+          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{sourceCodes.length}</span> dari <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{total}</span> repository
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="repository"
+      />
 
       {/* Source Codes Table */}
       {loading ? (
@@ -177,7 +201,7 @@ export default function SourceCodesPage() {
                       }}
                     >
                       <Globe size={13} />
-                      <span style={{ textDecoration: 'underline' }}>{sc.url}</span>
+                      <span>{sc.url}</span>
                     </a>
                   </td>
                   <td>
@@ -222,6 +246,16 @@ export default function SourceCodesPage() {
           </table>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="repository"
+      />
     </div>
   );
 }

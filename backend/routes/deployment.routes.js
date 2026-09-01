@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect, internalOnly } = require('../middleware/auth');
 const { Deployment, DeploymentPlatform, DeploymentEnvironment, Application } = require('../models');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 const genDeploymentId = async (applicationId) => {
   const { Op } = require('sequelize');
@@ -36,16 +37,21 @@ router.get('/', protect, internalOnly, async (req, res) => {
     ];
   }
 
+  const include = [
+    { model: DeploymentPlatform, as: 'platformData' },
+    { model: DeploymentEnvironment, as: 'environmentData' },
+    { model: Application, attributes: ['id', 'name'] }
+  ];
+  const order = [['createdAt', 'DESC']];
+
   try {
-    const deployments = await Deployment.findAll({
-      where,
-      include: [
-        { model: DeploymentPlatform, as: 'platformData' },
-        { model: DeploymentEnvironment, as: 'environmentData' },
-        { model: Application, attributes: ['id', 'name'] }
-      ],
-      order: [['createdAt', 'DESC']]
-    });
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await Deployment.findAndCountAll({ where, include, order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const deployments = await Deployment.findAll({ where, include, order });
     res.json(deployments);
   } catch (error) {
     res.status(500).json({ message: error.message });

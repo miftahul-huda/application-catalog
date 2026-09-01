@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Folder, Calendar, Tag, ArrowRight, Server, Code } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
+import Pagination from '../components/Pagination';
 
 export default function ApplicationsPage() {
   const { toast } = useUI();
@@ -11,12 +12,18 @@ export default function ApplicationsPage() {
   const [categories, setCategories] = useState([]);
   const [functions, setFunctions] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Filters
   const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [functionId, setFunctionId] = useState('');
+
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Fetch all filter options
   const fetchFilterOptions = useCallback(async () => {
@@ -34,28 +41,35 @@ export default function ApplicationsPage() {
     }
   }, []);
 
-  // Fetch applications with filters
+  // Fetch applications with filters (server-side pagination)
   const fetchApps = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (groupId) params.groupId = groupId;
       if (categoryId) params.categoryId = categoryId;
       if (functionId) params.functionId = functionId;
       if (search.trim()) params.search = search;
-      
+
       const res = await api.get('/apps', { params });
-      setApps(res.data || []);
+      setApps(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch (err) {
       toast('Gagal memuat daftar aplikasi', 'error');
     } finally {
       setLoading(false);
     }
-  }, [groupId, categoryId, functionId, search, toast]);
+  }, [groupId, categoryId, functionId, search, page, limit, toast]);
 
   useEffect(() => {
     fetchFilterOptions();
   }, [fetchFilterOptions]);
+
+  // Reset to first page whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [search, groupId, categoryId, functionId]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -63,7 +77,7 @@ export default function ApplicationsPage() {
     }, 300); // Debounce search to prevent excessive API calls
 
     return () => clearTimeout(delayDebounceFn);
-  }, [search, groupId, categoryId, functionId, fetchApps]);
+  }, [fetchApps]);
 
   return (
     <div className="animate-fade-in" style={{ padding: '4px' }}>
@@ -80,7 +94,7 @@ export default function ApplicationsPage() {
       {/* Filters Toolbar */}
       <div className="card" style={{
         padding: '16px 20px',
-        marginBottom: '1.5rem',
+        marginBottom: '10px',
         background: 'var(--bg-glass)',
         backdropFilter: 'blur(10px)',
         border: '1px solid var(--border-subtle)',
@@ -159,9 +173,19 @@ export default function ApplicationsPage() {
 
         {/* Counter */}
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{apps.length}</span> aplikasi
+          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{apps.length}</span> dari <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{total}</span> aplikasi
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="aplikasi"
+      />
 
       {/* Applications Grid */}
       {loading ? (
@@ -234,7 +258,7 @@ export default function ApplicationsPage() {
                           app.icon || app.name[0].toUpperCase()
                         )}
                       </div>
-                      <span style={{ textDecoration: 'underline' }}>{app.name}</span>
+                      <span>{app.name}</span>
                     </Link>
                   </td>
                   <td>
@@ -289,6 +313,16 @@ export default function ApplicationsPage() {
           </table>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="aplikasi"
+      />
     </div>
   );
 }

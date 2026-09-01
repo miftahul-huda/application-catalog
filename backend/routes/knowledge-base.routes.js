@@ -3,6 +3,7 @@ const router = express.Router();
 const { Op, fn, col, where: sequelizeWhere } = require('sequelize');
 const { protect, internalOnly } = require('../middleware/auth');
 const { KnowledgeBase, User } = require('../models');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 const creatorInclude = { model: User, as: 'creator', attributes: ['id', 'name', 'email', 'picture'] };
 
@@ -20,12 +21,16 @@ router.get('/', protect, internalOnly, async (req, res) => {
     ];
   }
 
+  const order = [['createdAt', 'DESC']];
+
   try {
-    const items = await KnowledgeBase.findAll({
-      where,
-      include: [creatorInclude],
-      order: [['createdAt', 'DESC']]
-    });
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await KnowledgeBase.findAndCountAll({ where, include: [creatorInclude], order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const items = await KnowledgeBase.findAll({ where, include: [creatorInclude], order });
     res.json(items);
   } catch (error) {
     res.status(500).json({ message: error.message });

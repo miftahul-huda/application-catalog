@@ -4,6 +4,7 @@ import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import BugHistoryModal from '../components/BugHistoryModal';
 import { stripMarkdown } from '../utils/markdown';
+import Pagination from '../components/Pagination';
 
 const STATUS_BADGES = {
   'Open': 'badge-warning',
@@ -23,6 +24,12 @@ export default function ErrorReportsPage() {
   const [appId, setAppId] = useState('');
   const [status, setStatus] = useState('');
 
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   // Modals state
   const [activeBug, setActiveBug] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -37,29 +44,33 @@ export default function ErrorReportsPage() {
     }
   }, []);
 
-  // Fetch bug reports
+  // Fetch bug reports (server-side pagination)
   const fetchBugs = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (appId) params.appId = appId;
+      if (status) params.status = status;
       if (search.trim()) params.search = search;
       const res = await api.get('/bug-histories', { params });
-      let filtered = res.data || [];
-      if (status) {
-        filtered = filtered.filter(b => b.status === status);
-      }
-      setBugs(filtered);
+      setBugs(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch (err) {
       toast('Gagal memuat laporan error', 'error');
     } finally {
       setLoading(false);
     }
-  }, [appId, search, status, toast]);
+  }, [appId, search, status, page, limit, toast]);
 
   useEffect(() => {
     fetchApps();
   }, [fetchApps]);
+
+  // Reset to first page whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [search, appId, status]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -67,7 +78,7 @@ export default function ErrorReportsPage() {
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [search, appId, status, fetchBugs]);
+  }, [fetchBugs]);
 
   const handleDelete = (id) => {
     confirm('Hapus Laporan Error', 'Apakah Anda yakin ingin menghapus laporan error ini?', async () => {
@@ -101,7 +112,7 @@ export default function ErrorReportsPage() {
       {/* Filters */}
       <div className="card" style={{
         padding: '16px 20px',
-        marginBottom: '1.5rem',
+        marginBottom: '10px',
         background: 'var(--bg-glass)',
         backdropFilter: 'blur(10px)',
         border: '1px solid var(--border-subtle)',
@@ -167,7 +178,7 @@ export default function ErrorReportsPage() {
         {/* Counter & Reset */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '0.85rem' }}>
           <div style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
-            Total <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{bugs.length}</span> laporan
+            Total <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{total}</span> laporan
           </div>
           {activeFilters > 0 && (
             <button
@@ -180,6 +191,16 @@ export default function ErrorReportsPage() {
           )}
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="laporan"
+      />
 
       {/* Bugs Table */}
       {loading ? (
@@ -284,6 +305,16 @@ export default function ErrorReportsPage() {
           </table>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="laporan"
+      />
 
       {/* Modals */}
       {showAddForm && (

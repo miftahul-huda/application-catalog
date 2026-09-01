@@ -1,6 +1,7 @@
 const { Backlog, BacklogStatus, BacklogAssignee, BacklogStatusHistory, Asset, User, Application } = require('../models');
 const { uploadFile } = require('../services/storage');
 const { Op } = require('sequelize');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 const backlogInclude = [
   { model: BacklogStatus, as: 'status' },
@@ -38,12 +39,16 @@ const getBacklogs = async (req, res) => {
     };
   }
 
+  const order = [['createdAt', 'DESC']];
+
   try {
-    const backlogs = await Backlog.findAll({
-      where,
-      include: backlogInclude,
-      order: [['createdAt', 'DESC']]
-    });
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await Backlog.findAndCountAll({ where, include: backlogInclude, order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const backlogs = await Backlog.findAll({ where, include: backlogInclude, order });
     res.json(backlogs);
   } catch (error) {
     res.status(500).json({ message: error.message });

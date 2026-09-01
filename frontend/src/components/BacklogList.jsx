@@ -15,6 +15,7 @@ import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import BacklogFormModal from './BacklogFormModal';
 import MarkdownRenderer from './MarkdownRenderer';
+import Pagination from './Pagination';
 import { stripMarkdown } from '../utils/markdown';
 
 const STATUS_COLORS = {
@@ -62,6 +63,12 @@ export default function BacklogList({
   const [filterStatusId, setFilterStatusId] = useState('');
   const [filterAssigneeId, setFilterAssigneeId] = useState('');
 
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   // UI states
   const [expandedBacklogs, setExpandedBacklogs] = useState(new Set());
   const [editBacklog, setEditBacklog] = useState(null);
@@ -81,11 +88,11 @@ export default function BacklogList({
     }
   }, []);
 
-  // Fetch backlog data based on active filters
+  // Fetch backlog data based on active filters (server-side pagination)
   const fetchBacklogs = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (applicationId) params.appId = applicationId;
       else if (filterAppId) params.appId = filterAppId;
       if (filterStatusId) params.statusId = filterStatusId;
@@ -93,20 +100,27 @@ export default function BacklogList({
       if (search.trim()) params.search = search;
 
       const res = await api.get('/backlogs', { params });
-      setBacklogs(res.data || []);
+      setBacklogs(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch {
       toast('Gagal memuat daftar backlog', 'error');
     } finally {
       setLoading(false);
     }
-  }, [applicationId, filterAppId, filterStatusId, filterAssigneeId, search, toast]);
+  }, [applicationId, filterAppId, filterStatusId, filterAssigneeId, search, page, limit, toast]);
 
   useEffect(() => { fetchOptions(); }, [fetchOptions]);
+
+  // Reset to first page whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [applicationId, filterAppId, filterStatusId, filterAssigneeId, search]);
 
   useEffect(() => {
     const t = setTimeout(() => fetchBacklogs(), 300);
     return () => clearTimeout(t);
-  }, [search, filterAppId, filterStatusId, filterAssigneeId, fetchBacklogs]);
+  }, [fetchBacklogs]);
 
   const toggleBacklog = (id) => {
     setExpandedBacklogs(prev => {
@@ -206,7 +220,7 @@ export default function BacklogList({
         {/* Counter + clear */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', flexShrink: 0 }}>
           <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{backlogs.length}</span> backlog
+            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{total}</span> backlog
           </span>
           {activeFilterCount > 0 && (
             <button
@@ -222,6 +236,16 @@ export default function BacklogList({
           </button>
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="backlog"
+      />
 
       {/* List body */}
       {loading ? (
@@ -357,6 +381,16 @@ export default function BacklogList({
           })}
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="backlog"
+      />
 
       {/* Modals */}
       {editBacklog && (

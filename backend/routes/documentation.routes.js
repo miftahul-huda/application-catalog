@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect, internalOnly } = require('../middleware/auth');
 const { Documentation, User, Application } = require('../models');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 const genDocumentationId = async (applicationId) => {
   const { Op } = require('sequelize');
@@ -31,15 +32,20 @@ router.get('/', protect, internalOnly, async (req, res) => {
     ];
   }
 
+  const include = [
+    { model: User, as: 'creator', attributes: ['id', 'name', 'email', 'picture'] },
+    { model: Application, attributes: ['id', 'name'] }
+  ];
+  const order = [['createdAt', 'DESC']];
+
   try {
-    const docs = await Documentation.findAll({
-      where,
-      include: [
-        { model: User, as: 'creator', attributes: ['id', 'name', 'email', 'picture'] },
-        { model: Application, attributes: ['id', 'name'] }
-      ],
-      order: [['createdAt', 'DESC']]
-    });
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await Documentation.findAndCountAll({ where, include, order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const docs = await Documentation.findAll({ where, include, order });
     res.json(docs);
   } catch (error) {
     res.status(500).json({ message: error.message });

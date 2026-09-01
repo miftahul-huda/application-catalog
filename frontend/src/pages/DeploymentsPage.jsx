@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import DeploymentFormModal from '../components/DeploymentFormModal';
+import Pagination from '../components/Pagination';
 
 export default function DeploymentsPage() {
   const { toast, confirm } = useUI();
@@ -16,6 +17,12 @@ export default function DeploymentsPage() {
   const [search, setSearch] = useState('');
   const [appId, setAppId] = useState('');
   const [environmentId, setEnvironmentId] = useState('');
+
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // Modals state
   const [showEditForm, setShowEditForm] = useState(false);
@@ -41,28 +48,35 @@ export default function DeploymentsPage() {
     }
   }, []);
 
-  // Fetch deployment records
+  // Fetch deployment records (server-side pagination)
   const fetchDeployments = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (appId) params.appId = appId;
       if (environmentId) params.environmentId = environmentId;
       if (search.trim()) params.search = search;
-      
+
       const res = await api.get('/deployments', { params });
-      setDeployments(res.data || []);
+      setDeployments(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch (err) {
       toast('Gagal memuat data deployment', 'error');
     } finally {
       setLoading(false);
     }
-  }, [appId, environmentId, search, toast]);
+  }, [appId, environmentId, search, page, limit, toast]);
 
   useEffect(() => {
     fetchApps();
     fetchEnvironments();
   }, [fetchApps, fetchEnvironments]);
+
+  // Reset to first page whenever filters change
+  useEffect(() => {
+    setPage(1);
+  }, [search, appId, environmentId]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
@@ -70,7 +84,7 @@ export default function DeploymentsPage() {
     }, 300);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [search, appId, environmentId, fetchDeployments]);
+  }, [fetchDeployments]);
 
   const handleDelete = (id) => {
     confirm('Hapus Deployment', 'Apakah Anda yakin ingin menghapus data deployment ini?', async () => {
@@ -101,7 +115,7 @@ export default function DeploymentsPage() {
       {/* Filters Bar */}
       <div className="card" style={{
         padding: '16px 20px',
-        marginBottom: '1.5rem',
+        marginBottom: '10px',
         background: 'var(--bg-glass)',
         backdropFilter: 'blur(10px)',
         border: '1px solid var(--border-subtle)',
@@ -175,6 +189,16 @@ export default function DeploymentsPage() {
           )}
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="deployment"
+      />
 
       {/* Main List Table */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -307,6 +331,16 @@ export default function DeploymentsPage() {
           </div>
         )}
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="deployment"
+      />
 
       {showEditForm && activeDeployment && (
         <DeploymentFormModal

@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { protect, approvedOnly } = require('../middleware/auth');
 const { BugHistory, User } = require('../models');
+const { isPaginated, getPagination, buildPaginatedResponse } = require('../utils/pagination');
 
 const checkAppAccess = async (userId, userRole, applicationId) => {
   if (userRole !== 'External') return true;
@@ -14,11 +15,19 @@ const checkAppAccess = async (userId, userRole, applicationId) => {
 
 // GET all bug reports for an application
 router.get('/', protect, approvedOnly, async (req, res) => {
-  const { appId } = req.query;
+  const { appId, status, search } = req.query;
   try {
     const { Op } = require('sequelize');
     let where = {};
-    
+
+    if (status) where.status = status;
+    if (search) {
+      where[Op.or] = [
+        { title: { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } }
+      ];
+    }
+
     if (req.user.role === 'External') {
       const { ExternalUserApplication } = require('../models');
       const allowed = await ExternalUserApplication.findAll({
@@ -26,7 +35,7 @@ router.get('/', protect, approvedOnly, async (req, res) => {
         attributes: ['applicationId']
       });
       const allowedIds = allowed.map(a => a.applicationId);
-      
+
       if (appId) {
         if (!allowedIds.includes(appId)) {
           return res.status(403).json({ message: 'Forbidden. You do not have access to this application.' });
@@ -39,13 +48,16 @@ router.get('/', protect, approvedOnly, async (req, res) => {
       if (appId) where.applicationId = appId;
     }
 
-    const bugs = await BugHistory.findAll({
-      where,
-      include: [
-        { model: User, as: 'creator', attributes: ['id', 'name', 'email'] }
-      ],
-      order: [['createdAt', 'DESC']]
-    });
+    const include = [{ model: User, as: 'creator', attributes: ['id', 'name', 'email'] }];
+    const order = [['createdAt', 'DESC']];
+
+    if (isPaginated(req.query)) {
+      const { page, limit, offset } = getPagination(req.query);
+      const { rows, count } = await BugHistory.findAndCountAll({ where, include, order, limit, offset, distinct: true });
+      return res.json(buildPaginatedResponse(rows, count, page, limit));
+    }
+
+    const bugs = await BugHistory.findAll({ where, include, order });
     res.json(bugs);
   } catch (error) {
     res.status(500).json({ message: error.message });

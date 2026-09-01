@@ -4,6 +4,7 @@ import { Search, Library, Calendar, Plus, Edit, Trash2 } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import KnowledgeBaseFormModal from '../components/KnowledgeBaseFormModal';
+import Pagination from '../components/Pagination';
 
 export default function KnowledgeBasePage() {
   const { toast, confirm } = useUI();
@@ -11,29 +12,42 @@ export default function KnowledgeBasePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
+  // Pagination (server-side)
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
   const [showForm, setShowForm] = useState(false);
   const [activeItem, setActiveItem] = useState(null);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
     try {
-      const params = {};
+      const params = { page, limit };
       if (search.trim()) params.search = search;
       const res = await api.get('/knowledge-base', { params });
-      setItems(res.data || []);
+      setItems(res.data?.data || []);
+      setTotal(res.data?.pagination?.total || 0);
+      setTotalPages(res.data?.pagination?.totalPages || 1);
     } catch {
       toast('Gagal memuat daftar knowledge base', 'error');
     } finally {
       setLoading(false);
     }
-  }, [search, toast]);
+  }, [search, page, limit, toast]);
+
+  // Reset to first page whenever the search changes
+  useEffect(() => {
+    setPage(1);
+  }, [search]);
 
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       fetchItems();
     }, 300);
     return () => clearTimeout(delayDebounceFn);
-  }, [search, fetchItems]);
+  }, [fetchItems]);
 
   const handleDelete = (id) => {
     confirm('Hapus Knowledge Base', 'Apakah Anda yakin ingin menghapus artikel ini?', async () => {
@@ -69,7 +83,7 @@ export default function KnowledgeBasePage() {
       {/* Filters Toolbar */}
       <div className="card" style={{
         padding: '16px 20px',
-        marginBottom: '1.5rem',
+        marginBottom: '10px',
         background: 'var(--bg-glass)',
         backdropFilter: 'blur(10px)',
         border: '1px solid var(--border-subtle)',
@@ -99,9 +113,19 @@ export default function KnowledgeBasePage() {
         </div>
 
         <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{items.length}</span> artikel
+          Menampilkan <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{items.length}</span> dari <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{total}</span> artikel
         </div>
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="artikel"
+      />
 
       {/* Table */}
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
@@ -216,6 +240,16 @@ export default function KnowledgeBasePage() {
           </div>
         )}
       </div>
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        total={total}
+        limit={limit}
+        onPageChange={setPage}
+        onLimitChange={(l) => { setLimit(l); setPage(1); }}
+        itemLabel="artikel"
+      />
 
       {showForm && (
         <KnowledgeBaseFormModal
