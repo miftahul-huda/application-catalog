@@ -24,6 +24,12 @@ app.use(cors({
 app.use(express.json({ limit: '50mb' }));
 app.use(cookieParser());
 
+// Swagger Documentation
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./swagger.json');
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.get('/api-docs.json', (req, res) => res.json(swaggerDocument));
+
 // Routes
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/app-groups', require('./routes/app-group.routes'));

@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Search, Server, ExternalLink, Calendar, AppWindow, Globe, Eye, Edit, Trash2 } from 'lucide-react';
+import { Search, Server, ExternalLink, Calendar, AppWindow, Globe, Eye, Edit, Trash2, FileSpreadsheet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import DeploymentFormModal from '../components/DeploymentFormModal';
 import Pagination from '../components/Pagination';
+import { exportToExcel } from '../utils/excelExport';
 
 export default function DeploymentsPage() {
   const { toast, confirm } = useUI();
@@ -12,6 +13,7 @@ export default function DeploymentsPage() {
   const [apps, setApps] = useState([]);
   const [environments, setEnvironments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   // Filters state
   const [search, setSearch] = useState('');
@@ -27,6 +29,50 @@ export default function DeploymentsPage() {
   // Modals state
   const [showEditForm, setShowEditForm] = useState(false);
   const [activeDeployment, setActiveDeployment] = useState(null);
+
+  // Export Excel handler
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const params = {};
+      if (appId) params.appId = appId;
+      if (environmentId) params.environmentId = environmentId;
+      if (search.trim()) params.search = search;
+
+      const res = await api.get('/deployments', { params });
+      const exportData = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+
+      if (exportData.length === 0) {
+        toast('Tidak ada data deployment untuk diekspor', 'info');
+        return;
+      }
+
+      await exportToExcel({
+        fileName: `Deployments_Catalog_${new Date().toISOString().slice(0, 10)}`,
+        sheetName: 'Deployments',
+        tableName: 'DeploymentsTable',
+        columns: [
+          { header: 'ID Deployment', accessor: item => item.id },
+          { header: 'Judul / Nama', accessor: item => item.title || '' },
+          { header: 'ID Aplikasi', accessor: item => item.applicationId || '' },
+          { header: 'Nama Aplikasi', accessor: item => item.Application?.name || 'N/A' },
+          { header: 'Environment', accessor: item => item.environmentData?.name || '' },
+          { header: 'Platform', accessor: item => item.platformData?.name || '' },
+          { header: 'URL', accessor: item => item.url || '' },
+          { header: 'Instruksi', accessor: item => item.instructions || '' },
+          { header: 'Tanggal Update', accessor: item => item.updatedAt ? new Date(item.updatedAt).toISOString().slice(0, 10) : (item.createdAt ? new Date(item.createdAt).toISOString().slice(0, 10) : '') }
+        ],
+        data: exportData
+      });
+
+      toast(`Berhasil mengunduh ${exportData.length} data deployment ke Excel`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Gagal mengekspor data deployment ke Excel', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Fetch apps for dropdown
   const fetchApps = useCallback(async () => {
@@ -103,13 +149,26 @@ export default function DeploymentsPage() {
   return (
     <div className="animate-fade-in" style={{ padding: '4px' }}>
       {/* Header */}
-      <div className="page-header" style={{ marginBottom: '1.5rem' }}>
+      <div className="page-header" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 className="page-title" style={{ marginBottom: '6px' }}>Deployments</h1>
           <p className="page-subtitle">
             Daftar riwayat dan informasi server penyebaran (deployment) aplikasi.
           </p>
         </div>
+        <button
+          className="btn btn-secondary"
+          onClick={handleExportExcel}
+          disabled={exporting || loading}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem' }}
+        >
+          {exporting ? (
+            <div className="spinner" style={{ width: '14px', height: '14px', borderWidth: '2px' }} />
+          ) : (
+            <FileSpreadsheet size={16} color="var(--accent-success, #10b981)" />
+          )}
+          <span>{exporting ? 'Mengunduh...' : 'Export Excel'}</span>
+        </button>
       </div>
 
       {/* Filters Bar */}

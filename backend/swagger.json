@@ -1,0 +1,901 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Application Catalog API Documentation",
+    "version": "1.0.0",
+    "description": "API RESTful terpusat untuk katalog aplikasi, kelompok aplikasi, deployment, backlog, dokumentasi, integrasi antar sistem, dan master data."
+  },
+  "servers": [
+    {
+      "url": "https://application-catalog-api-r3ykxv3ola-et.a.run.app/api",
+      "description": "Production Server"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "token",
+        "description": "JWT Auth Token Cookie"
+      },
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "Admin",
+              "User",
+              "External"
+            ]
+          },
+          "isApproved": {
+            "type": "boolean"
+          },
+          "theme": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ApplicationGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "APPG-0001"
+          },
+          "projectId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "ownerEmail": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "Application": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "APPI-APPG0001-001"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "categoryId": {
+            "type": "integer"
+          },
+          "functionId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "githubLink": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Active",
+              "Inactive"
+            ]
+          },
+          "techStack": {
+            "type": "object"
+          },
+          "icon": {
+            "type": "string"
+          }
+        }
+      },
+      "Deployment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "DEPL-APPI-APPG0001-001-20260922-001"
+          },
+          "applicationId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "platformId": {
+            "type": "integer"
+          },
+          "environmentId": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "envVars": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "Backlog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "BKLG-APPI-APPG0001-001-20260922-001"
+          },
+          "applicationId": {
+            "type": "string"
+          },
+          "statusId": {
+            "type": "integer"
+          },
+          "content": {
+            "type": "string"
+          },
+          "hoursSpent": {
+            "type": "number"
+          }
+        }
+      },
+      "Documentation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "DOC-APPI-APPG0001-001-20260922-001"
+          },
+          "applicationId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "cookieAuth": []
+    },
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login / Register menggunakan Google OAuth token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "credential": {
+                    "type": "string",
+                    "description": "Google OAuth ID Token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Berhasil login, mengembalikan data user dan men-set HTTP-only cookie token"
+          },
+          "400": {
+            "description": "Token Google tidak valid"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Mendapatkan profil pengguna yang sedang login",
+        "responses": {
+          "200": {
+            "description": "Detail akun pengguna saat ini"
+          },
+          "401": {
+            "description": "Belum terautentikasi"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Logout session pengguna",
+        "responses": {
+          "200": {
+            "description": "Session cookie berhasil dihapus"
+          }
+        }
+      }
+    },
+    "/api/app-groups": {
+      "get": {
+        "tags": [
+          "Application Groups"
+        ],
+        "summary": "Mendapatkan daftar kelompok aplikasi",
+        "responses": {
+          "200": {
+            "description": "List kelompok aplikasi"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Application Groups"
+        ],
+        "summary": "Membuat kelompok aplikasi baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationGroup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Group berhasil dibuat"
+          }
+        }
+      }
+    },
+    "/api/app-groups/{id}": {
+      "get": {
+        "tags": [
+          "Application Groups"
+        ],
+        "summary": "Mendapatkan detail kelompok aplikasi berdasarkan ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail grup aplikasi"
+          },
+          "404": {
+            "description": "Grup tidak ditemukan"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Application Groups"
+        ],
+        "summary": "Memperbarui data kelompok aplikasi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grup berhasil diperbarui"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Application Groups"
+        ],
+        "summary": "Menghapus kelompok aplikasi beserta aplikasinya",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grup berhasil dihapus"
+          }
+        }
+      }
+    },
+    "/api/app-groups/{id}/duplicate": {
+      "post": {
+        "tags": [
+          "Application Groups"
+        ],
+        "summary": "Menduplikasi kelompok aplikasi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Grup berhasil diduplikasi"
+          }
+        }
+      }
+    },
+    "/api/apps": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Mendapatkan daftar aplikasi (Dukungan server-side pagination & filter)",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "functionId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List aplikasi atau objek paginasi"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Membuat aplikasi baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Application"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Aplikasi berhasil dibuat"
+          }
+        }
+      }
+    },
+    "/api/apps/{id}": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Mendapatkan detail aplikasi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail aplikasi"
+          },
+          "404": {
+            "description": "Aplikasi tidak ditemukan"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Memperbarui data aplikasi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aplikasi berhasil diperbarui"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Menghapus aplikasi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aplikasi berhasil dihapus"
+          }
+        }
+      }
+    },
+    "/api/deployments": {
+      "get": {
+        "tags": [
+          "Deployments"
+        ],
+        "summary": "Mendapatkan daftar deployment server",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "appId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "groupId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar deployment"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Deployments"
+        ],
+        "summary": "Membuat catatan deployment baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Deployment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Deployment berhasil dicatat"
+          }
+        }
+      }
+    },
+    "/api/deployments/{id}": {
+      "put": {
+        "tags": [
+          "Deployments"
+        ],
+        "summary": "Memperbarui catatan deployment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deployment diperbarui"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Deployments"
+        ],
+        "summary": "Menghapus catatan deployment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deployment dihapus"
+          }
+        }
+      }
+    },
+    "/api/backlogs": {
+      "get": {
+        "tags": [
+          "Backlogs"
+        ],
+        "summary": "Mendapatkan daftar backlog pekerjaan",
+        "parameters": [
+          {
+            "name": "applicationId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "statusId",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List item backlog"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Backlogs"
+        ],
+        "summary": "Membuat item backlog baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Backlog"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Backlog dibuat"
+          }
+        }
+      }
+    },
+    "/api/documentations": {
+      "get": {
+        "tags": [
+          "Documentations"
+        ],
+        "summary": "Mendapatkan daftar dokumentasi aplikasi",
+        "responses": {
+          "200": {
+            "description": "Daftar dokumen aplikasi"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Documentations"
+        ],
+        "summary": "Membuat dokumen aplikasi baru",
+        "responses": {
+          "201": {
+            "description": "Dokumen dibuat"
+          }
+        }
+      }
+    },
+    "/api/group-documentations": {
+      "get": {
+        "tags": [
+          "Group Documentations"
+        ],
+        "summary": "Mendapatkan dokumen teknis grup aplikasi",
+        "responses": {
+          "200": {
+            "description": "Daftar dokumen grup"
+          }
+        }
+      }
+    },
+    "/api/relationships": {
+      "get": {
+        "tags": [
+          "Relationships"
+        ],
+        "summary": "Mendapatkan relasi & integrasi antar aplikasi/sistem",
+        "responses": {
+          "200": {
+            "description": "Daftar relasi integrasi"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Relationships"
+        ],
+        "summary": "Membuat relasi integrasi baru",
+        "responses": {
+          "201": {
+            "description": "Relasi dibuat"
+          }
+        }
+      }
+    },
+    "/api/knowledge-base": {
+      "get": {
+        "tags": [
+          "Knowledge Base"
+        ],
+        "summary": "Mendapatkan artikel basis pengetahuan",
+        "responses": {
+          "200": {
+            "description": "Daftar artikel KB"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Mendapatkan daftar seluruh pengguna (Admin Only)",
+        "responses": {
+          "200": {
+            "description": "Daftar pengguna"
+          }
+        }
+      }
+    },
+    "/api/users/approved": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Mendapatkan daftar pengguna yang telah disetujui",
+        "responses": {
+          "200": {
+            "description": "Daftar pengguna terverifikasi"
+          }
+        }
+      }
+    },
+    "/api/master/projects": {
+      "get": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Mendapatkan master proyek"
+      },
+      "post": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Membuat master proyek (Admin Only)"
+      }
+    },
+    "/api/master/categories": {
+      "get": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Mendapatkan master kategori"
+      },
+      "post": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Membuat master kategori (Admin Only)"
+      }
+    },
+    "/api/master/functions": {
+      "get": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Mendapatkan master fungsi"
+      },
+      "post": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Membuat master fungsi (Admin Only)"
+      }
+    },
+    "/api/master/platforms": {
+      "get": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Mendapatkan master platform deployment"
+      }
+    },
+    "/api/master/environments": {
+      "get": {
+        "tags": [
+          "Master Data"
+        ],
+        "summary": "Mendapatkan master environment deployment"
+      }
+    }
+  }
+}

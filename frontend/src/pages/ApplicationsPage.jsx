@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, Folder, Calendar, Tag, ArrowRight, Server, Code } from 'lucide-react';
+import { Search, Folder, Calendar, Tag, ArrowRight, Server, Code, FileSpreadsheet, Download } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import Pagination from '../components/Pagination';
+import { exportToExcel } from '../utils/excelExport';
 
 export default function ApplicationsPage() {
   const { toast } = useUI();
@@ -12,6 +13,7 @@ export default function ApplicationsPage() {
   const [categories, setCategories] = useState([]);
   const [functions, setFunctions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
 
   // Filters
   const [search, setSearch] = useState('');
@@ -24,6 +26,51 @@ export default function ApplicationsPage() {
   const [limit, setLimit] = useState(20);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+
+  // Export to Excel handler
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const params = {};
+      if (groupId) params.groupId = groupId;
+      if (categoryId) params.categoryId = categoryId;
+      if (functionId) params.functionId = functionId;
+      if (search.trim()) params.search = search;
+
+      const res = await api.get('/apps', { params });
+      const exportData = Array.isArray(res.data) ? res.data : (res.data?.data || []);
+
+      if (exportData.length === 0) {
+        toast('Tidak ada data aplikasi untuk diekspor', 'info');
+        return;
+      }
+
+      await exportToExcel({
+        fileName: `Applications_Catalog_${new Date().toISOString().slice(0, 10)}`,
+        sheetName: 'Applications',
+        tableName: 'ApplicationsTable',
+        columns: [
+          { header: 'ID Aplikasi', accessor: item => item.id },
+          { header: 'Nama Aplikasi', accessor: item => item.name },
+          { header: 'Application Group', accessor: item => item.group?.name || '—' },
+          { header: 'Kategori', accessor: item => item.category?.name || '—' },
+          { header: 'Fungsi', accessor: item => item.function?.name || '—' },
+          { header: 'Status', accessor: item => item.status || 'Active' },
+          { header: 'Deskripsi', accessor: item => item.description || '' },
+          { header: 'URL', accessor: item => item.url || '' },
+          { header: 'Tanggal Dibuat', accessor: item => item.createdAt ? new Date(item.createdAt).toISOString().slice(0, 10) : '' }
+        ],
+        data: exportData
+      });
+
+      toast(`Berhasil mengunduh ${exportData.length} data aplikasi ke Excel`, 'success');
+    } catch (err) {
+      console.error(err);
+      toast('Gagal mengekspor data ke Excel', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // Fetch all filter options
   const fetchFilterOptions = useCallback(async () => {
@@ -82,13 +129,26 @@ export default function ApplicationsPage() {
   return (
     <div className="animate-fade-in" style={{ padding: '4px' }}>
       {/* Header */}
-      <div className="page-header" style={{ marginBottom: '1.5rem' }}>
+      <div className="page-header" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 className="page-title" style={{ marginBottom: '6px' }}>Applications</h1>
           <p className="page-subtitle">
             Daftar seluruh aplikasi sistem yang terdaftar di dalam repositori katalog.
           </p>
         </div>
+        <button
+          className="btn btn-secondary"
+          onClick={handleExportExcel}
+          disabled={exporting || loading}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem' }}
+        >
+          {exporting ? (
+            <div className="spinner" style={{ width: '14px', height: '14px', borderWidth: '2px' }} />
+          ) : (
+            <FileSpreadsheet size={16} color="var(--accent-success, #10b981)" />
+          )}
+          <span>{exporting ? 'Mengunduh...' : 'Export Excel'}</span>
+        </button>
       </div>
 
       {/* Filters Toolbar */}

@@ -18,7 +18,7 @@ const genDeploymentId = async (applicationId) => {
 };
 
 router.get('/', protect, internalOnly, async (req, res) => {
-  const { appId, environmentId, search } = req.query;
+  const { appId, groupId, environmentId, search } = req.query;
   const { Op } = require('sequelize');
   
   const where = {};
@@ -37,10 +37,19 @@ router.get('/', protect, internalOnly, async (req, res) => {
     ];
   }
 
+  const appIncludeWhere = {};
+  if (groupId) {
+    appIncludeWhere.groupId = groupId;
+  }
+
   const include = [
     { model: DeploymentPlatform, as: 'platformData' },
     { model: DeploymentEnvironment, as: 'environmentData' },
-    { model: Application, attributes: ['id', 'name'] }
+    { 
+      model: Application, 
+      attributes: ['id', 'name', 'groupId'],
+      where: Object.keys(appIncludeWhere).length > 0 ? appIncludeWhere : undefined
+    }
   ];
   const order = [['createdAt', 'DESC']];
 
