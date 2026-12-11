@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
-import { Network, Server, Globe, Boxes } from 'lucide-react';
+import { Network, Server, Globe, Boxes, Copy, Check, Download } from 'lucide-react';
 import api from '../services/api';
 import { useUI } from '../contexts/UIContext';
 import MermaidBlock from './MermaidBlock';
@@ -49,7 +49,7 @@ function buildMermaidDiagram(groupId, apps, relationships) {
     const sourceId = addAppNode(rel.Application);
     const targetId = rel.relatedApplication ? addAppNode(rel.relatedApplication) : addExternalSystemNode(rel);
     const label = truncateLabel(escapeLabel(rel.dataDescription || rel.externalSystemType || ''));
-    edgeLines.push(label ? `  ${sourceId} -->|${label}| ${targetId}` : `  ${sourceId} --> ${targetId}`);
+    edgeLines.push(label ? `  ${sourceId} ---|${label}| ${targetId}` : `  ${sourceId} --- ${targetId}`);
   });
 
   const classDefs = [
@@ -68,12 +68,13 @@ function buildMermaidDiagram(groupId, apps, relationships) {
   };
 }
 
-export default function GroupRelationshipDiagram({ groupId, apps }) {
+export default function GroupRelationshipDiagram({ groupId, groupName, apps }) {
   const { toast } = useUI();
   const [environments, setEnvironments] = useState([]);
   const [environmentId, setEnvironmentId] = useState(null);
   const [relationships, setRelationships] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -112,6 +113,63 @@ export default function GroupRelationshipDiagram({ groupId, apps }) {
     [groupId, apps, relationships]
   );
 
+  const selectedEnvironment = useMemo(
+    () => environments.find(e => e.id === environmentId) || null,
+    [environments, environmentId]
+  );
+
+  const handleCopyMermaid = async () => {
+    if (!diagram.hasEdges) {
+      toast('Belum ada relasi pada environment ini untuk disalin', 'info');
+      return;
+    }
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(diagram.code);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = diagram.code;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast('Kode Mermaid JS berhasil disalin ke clipboard', 'success');
+    } catch {
+      toast('Gagal menyalin kode Mermaid JS', 'error');
+    }
+  };
+
+  const handleExportMermaid = () => {
+    if (!diagram.hasEdges) {
+      toast('Belum ada relasi pada environment ini untuk diekspor', 'info');
+      return;
+    }
+    try {
+      const safePart = (val) => String(val || '').replace(/[<>:"/\\|?*]/g, '_').trim();
+      const groupPart = safePart(groupName || groupId);
+      const envPart = safePart(selectedEnvironment?.name || 'Environment');
+      const datePart = new Date().toISOString().slice(0, 10);
+      const fileName = `Relationships_Group_${groupPart}_${envPart}_${datePart}.mmd`;
+
+      const blob = new Blob([`${diagram.code}\n`], { type: 'text/plain;charset=utf-8' });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+
+      toast('Berhasil mengekspor diagram ke file Mermaid (.mmd)', 'success');
+    } catch {
+      toast('Gagal mengekspor diagram ke Mermaid JS', 'error');
+    }
+  };
+
   return (
     <div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
@@ -122,18 +180,46 @@ export default function GroupRelationshipDiagram({ groupId, apps }) {
           </span>
         </div>
 
-        {/* Environment picker */}
-        <div style={{ display: 'flex', gap: 6, padding: 4, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
-          {environments.map(env => (
-            <button
-              key={env.id}
-              className={`btn btn-sm ${environmentId === env.id ? 'btn-primary' : 'btn-ghost'}`}
-              onClick={() => setEnvironmentId(env.id)}
-              style={{ padding: '6px 14px', fontSize: '0.8rem' }}
-            >
-              {env.name}
-            </button>
-          ))}
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          {/* Environment picker */}
+          {environments.length > 0 && (
+            <div style={{ display: 'flex', gap: 6, padding: 4, background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 10 }}>
+              {environments.map(env => (
+                <button
+                  key={env.id}
+                  className={`btn btn-sm ${environmentId === env.id ? 'btn-primary' : 'btn-ghost'}`}
+                  onClick={() => setEnvironmentId(env.id)}
+                  style={{ padding: '6px 14px', fontSize: '0.8rem' }}
+                >
+                  {env.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleCopyMermaid}
+            disabled={loading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            title="Salin syntax Mermaid JS ke clipboard"
+          >
+            {copied ? <Check size={14} color="var(--accent-success, #10b981)" /> : <Copy size={14} />}
+            <span>{copied ? 'Tersalin' : 'Copy Mermaid'}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleExportMermaid}
+            disabled={loading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            title="Unduh diagram sebagai file Mermaid (.mmd)"
+          >
+            <Download size={14} color="var(--accent-primary)" />
+            <span>Export Mermaid</span>
+          </button>
         </div>
       </div>
 

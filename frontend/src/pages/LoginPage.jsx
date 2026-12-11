@@ -81,10 +81,10 @@ export default function LoginPage() {
   };
 
   const features = [
-    { icon: Shield,  text: 'Login aman menggunakan Google Account' },
-    { icon: Layers,  text: 'Manajemen Application Group & Portfolio' },
-    { icon: Clock,   text: 'Riwayat lengkap Backlog & Deployment' },
-    { icon: Zap,     text: 'Dashboard real-time & analytics' },
+    { icon: Shield, text: 'Login aman menggunakan Google Account' },
+    { icon: Layers, text: 'Manajemen Application Group & Portfolio' },
+    { icon: Clock, text: 'Riwayat lengkap Backlog & Deployment' },
+    { icon: Zap, text: 'Dashboard real-time & analytics' },
   ];
 
   return (
@@ -180,7 +180,7 @@ export default function LoginPage() {
             </div>
             <div>
               <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'white', letterSpacing: '-0.02em' }}>AppCat</div>
-              <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.35)', fontWeight: 400, letterSpacing: '0.04em' }}>APPLICATION REGISTRY</div>
+              <div style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.35)', fontWeight: 400, letterSpacing: '0.04em' }}>APPLICATION CATALOG</div>
             </div>
           </div>
 

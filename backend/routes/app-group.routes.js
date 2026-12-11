@@ -55,10 +55,7 @@ router.get('/:id/relationships', protect, internalOnly, async (req, res) => {
 
     const where = { applicationId: { [Op.in]: appIds } };
     if (environmentId) {
-      where[Op.or] = [
-        { '$deployment.environmentId$': environmentId },
-        { '$relatedDeployment.environmentId$': environmentId }
-      ];
+      where['$deployment.environmentId$'] = environmentId;
     }
 
     const relationships = await ApplicationRelationship.findAll({

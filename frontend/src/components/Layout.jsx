@@ -113,8 +113,8 @@ export default function Layout() {
   const crumbLabel = location.pathname === '/'
     ? 'Dashboard'
     : location.pathname.split('/').filter(Boolean).map(s =>
-        s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
-      ).join(' › ');
+      s.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+    ).join(' › ');
 
   return (
     <div className="app-layout">
@@ -140,7 +140,7 @@ export default function Layout() {
           </div>
           <div>
             <div className="sidebar-logo-text">AppCat</div>
-            <div className="sidebar-logo-sub">Application Registry</div>
+            <div className="sidebar-logo-sub">Application Catalog</div>
           </div>
         </div>
 

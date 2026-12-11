@@ -719,7 +719,7 @@ export default function AppGroupDetailPage() {
           )}
 
           {activeTab === 'Relationships' && (
-            <GroupRelationshipDiagram groupId={id} apps={apps} />
+            <GroupRelationshipDiagram groupId={id} groupName={group?.name} apps={apps} />
           )}
         </motion.div>
       </AnimatePresence>
